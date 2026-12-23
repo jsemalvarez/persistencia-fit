@@ -1,0 +1,30 @@
+# Dependencias
+node_modules/
+
+# Lo que genera Next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Claves: nunca se suben
+.env
+.env.*
+!.env.example
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+
+# Publicación
+.netlify/
+.vercel/
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+*.log
+.claude/settings.local.json
+.claude/worktrees/
