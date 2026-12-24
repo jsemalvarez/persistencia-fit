@@ -1,3 +1,5 @@
+export const DIAS_DE_LA_SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
 /** "Viernes 18 de diciembre", según el reloj del gimnasio. */
 export function fechaLarga(fecha: Date, zonaHoraria: string): string {
   const formato = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: zonaHoraria });

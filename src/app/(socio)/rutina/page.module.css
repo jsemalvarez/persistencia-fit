@@ -1,0 +1,229 @@
+.rutina {
+  padding: calc(24px + env(safe-area-inset-top)) max(var(--margen), 50% - 195px) 20px;
+  overflow: clip;
+}
+
+.titulo {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+/* Los días van en un solo renglón, sean los que sean. */
+.dias {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dias button {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--luz) 25%, transparent);
+  background: var(--panel);
+  color: var(--texto-suave);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.dias [aria-pressed='true'] {
+  border-color: var(--luz);
+  background: color-mix(in srgb, var(--luz) 13%, var(--panel));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--luz) 30%, transparent);
+  color: #fff;
+}
+
+.dias circle {
+  stroke: color-mix(in srgb, var(--luz) 40%, transparent);
+}
+
+.dias [data-toca] circle,
+.dias [data-hecho] circle {
+  stroke: var(--luz);
+}
+
+.dias [data-hecho] circle {
+  fill: var(--luz);
+}
+
+/* Si no entra "Día 4", queda solo el número. */
+@container (max-width: 74px) {
+  .palabra {
+    display: none;
+  }
+}
+
+/* Con seis o siete días, el número va arriba del círculo. */
+@container (max-width: 54px) {
+  .dias span {
+    width: 100%;
+  }
+}
+
+/* La figura se para en el horizonte, que va de borde a borde de la pantalla. */
+.cabecera {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 129px;
+  padding-top: 14px;
+}
+
+.cabecera::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 74%;
+  width: 460px;
+  height: 230px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle 230px at 50% 100%, color-mix(in srgb, var(--luz) 32%, transparent), transparent);
+  pointer-events: none;
+}
+
+.cabecera::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  height: 1.5px;
+  transform: translateX(-50%);
+  background: rgb(255 255 255 / 85%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--luz) 22%, transparent);
+}
+
+.texto {
+  position: relative;
+  flex: 1;
+  container-type: inline-size;
+  padding-bottom: 18px;
+}
+
+.texto p {
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.sinRutina {
+  position: relative;
+  max-width: 300px;
+  padding-bottom: 18px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.cabecera > [role='img'] {
+  position: relative;
+  flex: none;
+}
+
+.ejercicios {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ejercicios li {
+  position: relative;
+  padding: 4px 0 4px 48px;
+}
+
+.ejercicios button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 68px;
+  padding: 4px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.ejercicios button:active {
+  background: color-mix(in srgb, var(--luz) 9%, transparent);
+}
+
+.ejercicios svg {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+/* La línea que une los ejercicios, de punto a punto */
+.ejercicios li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: color-mix(in srgb, var(--luz) 30%, transparent);
+}
+
+.ejercicios li:first-child::before {
+  top: 50%;
+}
+
+.ejercicios li:last-child::before {
+  bottom: 50%;
+}
+
+.ejercicios li::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 7px);
+  left: 5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--luz) 60%, var(--fondo));
+  border-radius: 50%;
+  background: var(--fondo);
+}
+
+/* El día que ya hizo esta semana queda con la línea encendida. */
+.ejercicios[data-hecho] li {
+  color: var(--texto-suave);
+}
+
+.ejercicios[data-hecho] li::before {
+  left: 10px;
+  width: 4px;
+  background: linear-gradient(90deg, var(--luz) 1px, #fff 1px 3px, var(--luz) 3px);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--luz) 45%, transparent);
+}
+
+.ejercicios[data-hecho] li::after {
+  border-color: var(--luz);
+  background: var(--luz);
+}
+
+.nombre {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.series {
+  color: var(--texto-apagado);
+  font-size: 15px;
+  line-height: 1.25;
+}

@@ -197,10 +197,10 @@ Detalles:
 - [OK] La sesión se guarda en la base, sin JWT: así se puede cortar al instante y también les sirve a las apps. [Supuesto] Se vence a los 90 días sin usar la app.
 - [Supuesto] Puede pedir otro código después de un minuto. Vale solo el último, por 5 minutos, y se anula al tercer error.
 - [Supuesto] El gimnasio se reconoce por la dirección de la app (su subdominio), así el socio no lo elige.
-- Una app de tienda no tiene subdominio: hay que ver de qué otra forma sabe el gimnasio. Ver la pregunta 12.
+- Una app de tienda no tiene subdominio: hay que ver de qué otra forma sabe el gimnasio. Ver la pregunta 11.
 - Avisar que un correo no está cargado deja averiguar quién es socio, por eso hay límites. [Supuesto] Por hora: 5 códigos por socio y 50 correos desconocidos por conexión. El segundo es alto porque en el gimnasio todos salen por el mismo wifi.
 - [Supuesto] Si el gimnasio le pasa un correo a otro socio, entra el nuevo y el anterior deja de poder.
-- [Supuesto] En un mismo gimnasio, un correo es de un solo socio: con el correo solo no se sabría quién entra. Ver la pregunta 10.
+- [Supuesto] En un mismo gimnasio, un correo es de un solo socio: con el correo solo no se sabría quién entra. Ver la pregunta 9.
 - Para producción hace falta un servicio de envío de correos. Mientras tanto, el código aparece en la consola.
 - Al publicar hay que revisar dos cosas: que el servidor informe bien la dirección de quien se conecta (de eso depende el límite por conexión) y que el plan gratis permita un subdominio por gimnasio.
 - Falta "Cerrar sesión" en el Perfil.
@@ -242,7 +242,8 @@ Detalles:
 - [Supuesto] Si entra dos veces en el mismo día, cuenta uno.
 - [Supuesto] El aviso que se ve es el que empezó último, entre los que se ven hoy. Cuando termina, vuelve el anterior. Si no hay ninguno, ese renglón no aparece.
 - El aviso se lee entero en el Inicio. Cuando exista la pantalla de avisos, el renglón la abre.
-- Todavía faltan en el código la próxima clase, el QR con la hora de entrada, la campana, los botones y el menú de abajo: llegan con las pantallas que abren.
+- Todavía faltan en el código la próxima clase, el QR con la hora de entrada, la campana y el botón para ver lo que hizo hoy: llegan con las pantallas que abren.
+- [OK] Por la misma razón, el menú de abajo arranca con Inicio y Rutina, y suma cada sección cuando existe su pantalla. [Supuesto] Mientras sean dos van a la par; con las cinco, Rutina pasa al centro.
 - La cuota se ve siempre, con la fecha de vencimiento. Solo informa: vencida o no, la app se usa igual.
 
 | Estado | Lo que ve el socio |
@@ -268,7 +269,12 @@ Es lo que abre "Ir a mi rutina": los ejercicios de hoy, con la figura y "Empezar
 "Empezar" crea la sesión y abre la primera serie.
 
 Detalles:
-- [Supuesto] Si la rutina tiene más de cuatro días, arriba va solo el número. Falta diseñarlo.
+- [OK] Un socio sin rutina ve "Tu instructor todavía no cargó tu rutina", y en el Inicio no le aparece "Ver mi rutina".
+- [OK] Mientras no exista la etapa de entrenar, la pantalla es solo para mirar: no aparece "Empezar".
+- [OK] Si la rutina tiene más de cuatro días, arriba va solo el número. También con cuatro, si el celular es angosto.
+- La marca es de esta semana, de lunes a domingo, por el reloj del gimnasio. Si hizo el mismo día dos veces, dice la última.
+- [Supuesto] Si en la semana ya completó la rutina y le toca otra vez un día que hizo, dice "Lo hiciste el lunes y hoy te toca de nuevo".
+- [Supuesto] Con una rutina de un solo día no hay nada para elegir: los botones no aparecen.
 
 ## La racha
 
@@ -289,7 +295,8 @@ Detalles:
 Detalles:
 - Mientras entrena no se muestra ningún reloj, salvo el del descanso.
 - [Supuesto] "Lo hago después" no aparece en el último ejercicio pendiente.
-- [Supuesto] La nota sale de `rutina_ejercicios.notas`. Falta definir qué se muestra si el instructor no la escribió.
+- [Supuesto] La nota sale de `rutina_ejercicios.notas`. Si el instructor no la escribió, esa parte no aparece.
+- [Supuesto] "Cómo se hace" no muestra el peso: se ve al hacer cada serie.
 - [Supuesto] El instructor no recibe un aviso cuando el socio cambia el orden; lo ve en la sala.
 
 ## Progreso del socio
@@ -327,7 +334,7 @@ Detalles:
 - [Supuesto] Cada persona aparece una sola vez. Con "Ya hablamos" pasa a "Entrenando ahora", y la alerta sigue a la vista en su ficha.
 - [Supuesto] La lista mantiene el orden, para que nadie cambie de lugar justo cuando el instructor va a tocar.
 - [Supuesto] Al cambiar el ejercicio o la carga, elige si vale solo por hoy o si queda en la rutina del socio.
-- [Supuesto] La carga nueva vale para las series que faltan. Las hechas no se tocan. Con series distintas no alcanza una sola carga: ver pregunta 9.
+- [Supuesto] La carga nueva vale para las series que faltan. Las hechas no se tocan. Con series distintas no alcanza una sola carga: ver pregunta 8.
 - [Supuesto] Al cambiar un ejercicio, la app ofrece otros con el mismo músculo principal. No recomienda según una lesión: eso lo decide el instructor.
 - [Supuesto] Una serie corregida guarda quién la corrigió.
 - Falta en las tablas: dónde guardar un cambio que vale solo por hoy. Se resuelve al armar las migraciones.
@@ -395,15 +402,14 @@ Reservas con créditos, lista de espera, tienda, facturación, datos de relojes,
 1. ¿Cómo se reserva una clase? En pausa desde el 23/12/2026: Josema lo habla antes con un cliente. Falta definir el cupo, hasta cuándo se puede cancelar y si hay lista de espera.
 2. En los planes `fin_de_mes`, ¿el que entra el día 20 paga el mes completo o proporcional?
 3. ¿Cuántos días tienen que pasar para volver a contactar a un socio?
-4. ¿Qué ve en "Mi rutina" un socio que todavía no tiene rutina?
-5. ¿Cada socio elige en su perfil si ve la figura de hombre o la de mujer?
-6. ¿Qué ve en Progreso un socio que todavía no entrenó?
-7. ¿El calendario de Progreso marca los días que hizo check-in o solo los que registró un entrenamiento? Hoy marca los entrenamientos.
-8. ¿Quién escribe las indicaciones generales de los ejercicios, y hacen falta fotos o videos además de la figura? Para hablarlo con un cliente.
-9. Cuando las series son distintas, ¿el instructor ajusta en la sala la carga de la serie que sigue o la de todas las que faltan?
-10. ¿Cómo entra un socio que no tiene correo, o que comparte uno con otro socio?
-11. La primera vez, ¿tiene que aceptar los términos y la política de privacidad antes de entrar? Para verlo con el abogado, junto con los datos de salud.
-12. En las tiendas, ¿va una sola app para todos los gimnasios o una por gimnasio con marca blanca? De eso depende cómo sabe la app de qué gimnasio es el socio. Para cuando lleguen las apps.
-13. ¿Cómo se planifica un ejercicio que va por tiempo, como una plancha? Hoy lo planificado es en repeticiones. Para ver antes de las vistas del instructor.
-14. ¿Un socio puede tener dos planes a la vez, por ejemplo musculación y funcional? Hoy el Inicio muestra una sola cuota.
-15. Si paga unos días después del vencimiento, ¿la cuota nueva corre desde que pagó o conserva el día de siempre? Para ver antes de que recepción cargue cuotas.
+4. ¿Cada socio elige en su perfil si ve la figura de hombre o la de mujer?
+5. ¿Qué ve en Progreso un socio que todavía no entrenó?
+6. ¿El calendario de Progreso marca los días que hizo check-in o solo los que registró un entrenamiento? Hoy marca los entrenamientos.
+7. ¿Quién escribe las indicaciones generales de los ejercicios, y hacen falta fotos o videos además de la figura? Para hablarlo con un cliente.
+8. Cuando las series son distintas, ¿el instructor ajusta en la sala la carga de la serie que sigue o la de todas las que faltan?
+9. ¿Cómo entra un socio que no tiene correo, o que comparte uno con otro socio?
+10. La primera vez, ¿tiene que aceptar los términos y la política de privacidad antes de entrar? Para verlo con el abogado, junto con los datos de salud.
+11. En las tiendas, ¿va una sola app para todos los gimnasios o una por gimnasio con marca blanca? De eso depende cómo sabe la app de qué gimnasio es el socio. Para cuando lleguen las apps.
+12. ¿Cómo se planifica un ejercicio que va por tiempo, como una plancha? Hoy lo planificado es en repeticiones. Para ver antes de las vistas del instructor.
+13. ¿Un socio puede tener dos planes a la vez, por ejemplo musculación y funcional? Hoy el Inicio muestra una sola cuota.
+14. Si paga unos días después del vencimiento, ¿la cuota nueva corre desde que pagó o conserva el día de siempre? Para ver antes de que recepción cargue cuotas.

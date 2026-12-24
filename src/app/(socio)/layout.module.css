@@ -1,0 +1,10 @@
+/* La pantalla ocupa lo que deja libre el menú. */
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.pantalla > main {
+  flex: 1;
+}

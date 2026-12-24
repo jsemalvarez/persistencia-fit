@@ -34,7 +34,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.enlace {
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  border: 1px solid var(--luz);
+  background: var(--panel);
+  color: var(--texto);
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
 .boton:active,
+.enlace:active,
 .texto:active {
   opacity: 0.8;
 }

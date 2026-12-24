@@ -18,7 +18,8 @@ const saira = localFont({
 
 // El nombre es el del gimnasio: nuestra marca no aparece en la app.
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await gimnasioActual())?.nombre ?? 'Página no encontrada' };
+  const gimnasio = await gimnasioActual();
+  return { title: gimnasio ? { default: gimnasio.nombre, template: `%s - ${gimnasio.nombre}` } : 'Página no encontrada' };
 }
 
 export const viewport: Viewport = {

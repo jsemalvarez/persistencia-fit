@@ -1,0 +1,7 @@
+/* Quien lo contiene tiene que llevar container-type: inline-size. */
+.nombre {
+  color: var(--texto);
+  font-size: min(var(--tope), 100cqi / (var(--letras) * 0.61)); /* 0.61: lo que ocupa una letra ancha */
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}

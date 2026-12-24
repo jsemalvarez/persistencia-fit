@@ -52,6 +52,16 @@
   box-sizing: border-box;
 }
 
+/* Al pasar con el teclado, que el menú de abajo no tape lo enfocado. */
+html {
+  scroll-padding-bottom: 90px;
+}
+
+/* Con una hoja abierta, lo de atrás no se mueve. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   background: var(--fondo);

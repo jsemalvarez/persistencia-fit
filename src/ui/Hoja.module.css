@@ -1,0 +1,46 @@
+.hoja {
+  width: 100%;
+  max-width: 430px;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top));
+  margin: auto auto 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-top: 2px solid var(--luz);
+  background: var(--panel);
+  box-shadow: 0 -6px 26px color-mix(in srgb, var(--luz) 20%, transparent);
+  color: var(--texto);
+  animation: subir 0.22s ease-out;
+}
+
+.hoja::backdrop {
+  background: rgb(3 7 11 / 85%);
+}
+
+/* El relleno va acá y no en la hoja: así, tocar el borde de adentro no la cierra. */
+.contenido {
+  padding: 24px var(--margen) max(18px, env(safe-area-inset-bottom));
+}
+
+.titulo {
+  font-size: 25px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.titulo:focus {
+  outline: none;
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja {
+    animation: none;
+  }
+}

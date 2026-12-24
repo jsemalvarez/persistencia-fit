@@ -2,7 +2,7 @@
 
 App para gimnasios: el socio entrena con su rutina en el celular y el instructor ve la sala en vivo.
 
-Estado: recién empieza. El socio ya puede entrar con su correo y un código, y ver su Inicio: qué día de la rutina le toca, los días que vino en la semana, cómo está su cuota y el último aviso del gimnasio.
+Estado: recién empieza. El socio ya puede entrar con su correo y un código, y ver su Inicio: qué día de la rutina le toca, los días que vino en la semana, cómo está su cuota y el último aviso del gimnasio. Desde ahí o desde el menú abre Mi rutina, con los ejercicios de cada día, cuáles ya hizo esta semana y cómo se hace cada ejercicio.
 
 ## Correrlo
 
@@ -36,7 +36,7 @@ Para entrar, usá `martin@example.com` o `lucia@example.com`. No sale ningún co
 
 ## Carpetas
 
-- `src/app`: las pantallas. Los colores y medidas de toda la app están en `globals.css`.
+- `src/app`: las pantallas. Las del socio, que comparten el menú de abajo, están en `(socio)`. Los colores y medidas de toda la app están en `globals.css`.
 - `src/app/api`: la API. La usan las pantallas, y más adelante las apps de Android y iOS.
 - `src/servidor`: lo que hay detrás de la API. Es la única carpeta que sabe qué base se usa y cómo se mandan los correos.
 - `src/ui`: las piezas que comparten las pantallas.

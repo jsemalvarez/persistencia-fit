@@ -1,60 +1,103 @@
 import type { Musculo, MusculoTrabajado } from '@/comun/musculos';
+import type { Repeticiones } from '@/comun/texto';
 import { enGimnasio } from '@/servidor/base';
 import type { Gimnasio } from '@/servidor/gimnasio';
 
-export type DiaQueToca = {
-  nombre: string;
-  ejercicios: number;
-  musculos: MusculoTrabajado[]; // de más a menos series
-  yaEntrenoHoy: boolean; // si ya entrenó, este día es para la próxima
+export type Rutina = {
+  dias: DiaDeRutina[]; // en el orden que puso el instructor
+  toca: number; // cuál de esos días le toca
+  hoy: number; // de 0 (lunes) a 6 (domingo)
+  yaEntrenoHoy: boolean; // si ya entrenó, el día que toca es para la próxima
 };
 
+export type DiaDeRutina = {
+  nombre: string;
+  ejercicios: EjercicioDeRutina[]; // en el orden que puso el instructor
+  musculos: MusculoTrabajado[]; // de más a menos series
+  hecho: number | null; // qué día de esta semana lo hizo, de 0 (lunes) a 6 (domingo). Si fueron varios, el último
+};
+
+export type EjercicioDeRutina = {
+  id: string;
+  nombre: string;
+  series: Repeticiones[]; // una por serie: pueden ser distintas entre sí
+  musculos: MusculoTrabajado[]; // primero el principal
+  nota: string | null;
+};
+
+type Planificado = Omit<EjercicioDeRutina, 'musculos'> & { dia: string; principal: Musculo; secundarios: Musculo[] };
+
 /**
- * El día de la rutina que le toca al socio, o null si todavía no tiene rutina.
- * Es el que sigue al último que terminó: no depende del día de la semana, así que si faltó no se saltea ninguno.
+ * La rutina que el socio usa hoy, o null si todavía no tiene.
+ * Le toca el día que sigue al último que terminó: no depende del día de la semana, así que si faltó no se saltea ninguno.
  */
-export function diaQueToca(gimnasio: Gimnasio, socioId: string): Promise<DiaQueToca | null> {
+export function rutinaDelSocio(gimnasio: Gimnasio, socioId: string): Promise<Rutina | null> {
   return enGimnasio(gimnasio.id, async (db) => {
-    const { rows } = await db.query<{ id: string; nombre: string; yaEntrenoHoy: boolean }>(
-      `with dias as (
-         select d.id, d.orden, d.nombre
-         from rutina_dias d join rutinas r on r.id = d.rutina_id
-         where r.socio_id = $1 and r.activa
-       ), ultimo as (
-         select d.orden
-         from sesiones s join dias d on d.id = s.rutina_dia_id
-         where s.socio_id = $1 and s.fin is not null
-         order by s.inicio desc limit 1
-       )
-       select id, nombre, exists (
+    const { rows: dias } = await db.query<{ id: string; nombre: string; hecho: number | null; esElUltimo: boolean }>(
+      `select d.id, d.nombre,
+         case when max(s.inicio) >= date_trunc('week', now() at time zone $2) at time zone $2
+           then extract(isodow from max(s.inicio) at time zone $2)::int - 1
+         end as hecho,
+         coalesce(max(s.inicio) = max(max(s.inicio)) over (), false) as "esElUltimo"
+       from rutina_dias d
+       join rutinas r on r.id = d.rutina_id
+       left join sesiones s on s.rutina_dia_id = d.id and s.fin is not null
+       where r.socio_id = $1 and r.activa
+       group by d.id
+       order by d.orden`,
+      [socioId, gimnasio.zonaHoraria],
+    );
+    if (dias.length === 0) return null;
+
+    const { rows: planificados } = await db.query<Planificado>(
+      `select p.rutina_dia_id as dia, p.id, e.nombre, p.notas as nota,
+         e.musculo_principal as principal, e.musculos_secundarios as secundarios,
+         (
+           select json_agg(json_build_object(
+             'min', coalesce(s.reps_min, p.reps_min),
+             'max', coalesce(s.reps_max, p.reps_max)
+           ) order by n.numero)
+           from generate_series(1, p.series_objetivo) as n (numero)
+           left join rutina_series s on s.rutina_ejercicio_id = p.id and s.numero = n.numero
+         ) as series
+       from rutina_ejercicios p join ejercicios e on e.id = p.ejercicio_id
+       where p.rutina_dia_id = any($1)
+       order by p.orden`,
+      [dias.map(({ id }) => id)],
+    );
+    // Acá cuenta cualquier entrenamiento, también una sesión libre.
+    const { rows: [hoy] } = await db.query<{ hoy: number; yaEntrenoHoy: boolean }>(
+      `select extract(isodow from now() at time zone $2)::int - 1 as hoy, exists (
          select from sesiones
          where socio_id = $1 and fin is not null
            and (inicio at time zone $2)::date = (now() at time zone $2)::date
-       ) as "yaEntrenoHoy"
-       from dias
-       order by orden > coalesce((select orden from ultimo), 0) desc, orden
-       limit 1`,
+       ) as "yaEntrenoHoy"`,
       [socioId, gimnasio.zonaHoraria],
     );
-    if (rows.length === 0) return null;
-
-    const { id, ...dia } = rows[0];
-    const { rows: planificados } = await db.query<{ series: number; principal: Musculo; secundarios: Musculo[] }>(
-      `select p.series_objetivo as series, e.musculo_principal as principal, e.musculos_secundarios as secundarios
-       from rutina_ejercicios p join ejercicios e on e.id = p.ejercicio_id
-       where p.rutina_dia_id = $1
-       order by p.orden`,
-      [id],
-    );
-    return { ...dia, ejercicios: planificados.length, musculos: sumarMusculos(planificados) };
+    return {
+      dias: dias.map(({ id, nombre, hecho }) => {
+        const delDia = planificados.filter(({ dia }) => dia === id);
+        return {
+          nombre,
+          ejercicios: delDia.map((ejercicio) => {
+            const { id, nombre, series, nota } = ejercicio;
+            return { id, nombre, series, musculos: sumarMusculos([ejercicio]), nota };
+          }),
+          musculos: sumarMusculos(delDia),
+          hecho,
+        };
+      }),
+      toca: (dias.findIndex(({ esElUltimo }) => esElUltimo) + 1) % dias.length,
+      ...hoy,
+    };
   });
 }
 
 /** Las series suman solo al músculo principal. */
-function sumarMusculos(ejercicios: { series: number; principal: Musculo; secundarios: Musculo[] }[]): MusculoTrabajado[] {
+function sumarMusculos(ejercicios: Planificado[]): MusculoTrabajado[] {
   const suma = new Map<Musculo, number>();
   for (const { series, principal, secundarios } of ejercicios) {
-    suma.set(principal, (suma.get(principal) ?? 0) + series);
+    suma.set(principal, (suma.get(principal) ?? 0) + series.length);
     for (const musculo of secundarios) suma.set(musculo, suma.get(musculo) ?? 0);
   }
   return [...suma].map(([musculo, series]) => ({ musculo, series })).sort((a, b) => b.series - a.series);
