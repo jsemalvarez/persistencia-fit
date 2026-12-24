@@ -1,6 +1,6 @@
 # Persistencia Fit: modelo de datos
 
-Actualizado el 23/12/2026. Todavía no hay migraciones: esto es el diseño.
+Actualizado el 23/12/2026. El ingreso del socio ya funciona en el código; el resto es diseño.
 
 Marcas que uso:
 - **[OK]** lo acordamos.
@@ -24,6 +24,7 @@ Marcas que uso:
 | Nuestra marca en la app | No aparece en ningún plan: sin "Con tecnología de Persistencia Fit" | [OK] |
 | Color de la app | Azul por defecto; cada socio elige entre seis desde su perfil. El color del gimnasio queda en el logo y la landing | [OK] |
 | App del socio | Es una PWA, con menú de navegación abajo | [OK] |
+| Apps para Android y iOS | En una etapa posterior, todavía sin fecha. Hasta entonces, solo la PWA | [OK] |
 | Secciones del menú | Inicio, Clases, Rutina, Progreso y Perfil. Rutina va en el centro, como acción principal. Se oculta mientras entrena | [OK] |
 | Cargas y repeticiones | Se ven al entrar al ejercicio, no en el inicio ni en la lista de la rutina. La app no empuja a subir peso: eso depende de la rutina y del objetivo, y lo decide el instructor | [OK] |
 | Ingreso del socio | Con su correo y un código de 6 números, sin contraseña. Antes lo da de alta el gimnasio. Ver "Ingreso" | [OK] |
@@ -43,7 +44,7 @@ Marcas que uso:
 | Figura muscular | En el inicio y en Mi rutina muestra lo que toca; en Progreso, lo trabajado. Ver "Figura muscular" | [OK] |
 | Figura como selector | En la sesión libre, al armar la rutina y para marcar una lesión | [Falta OK] |
 | Costos | En 0 hasta que el proyecto traccione. No hay lugar libre en la capa gratuita de Supabase | [OK] |
-| Stack | Next.js + Postgres, con el proveedor detrás de una capa propia. Ver "Proveedor y costos" | [Falta OK] |
+| Stack | Next.js + Postgres, con el proveedor detrás de una capa propia. Mientras se desarrolla, Postgres corre en Docker. Ver "Proveedor y costos" | [OK] |
 | Rutina del día | Por rotación; el instructor puede cambiarla | [Falta OK] |
 | Descanso | Cronómetro automático al registrar la serie; si no tocan "listo", se estima con la serie siguiente | [Falta OK] |
 | Otros objetivos | Peso corporal y carga en un ejercicio | [Falta OK] |
@@ -53,7 +54,7 @@ Marcas que uso:
 
 ## Tablas
 
-Todas llevan `id` y `gimnasio_id`, salvo `gimnasios`. En `ejercicios`, `gimnasio_id` vacío significa catálogo común.
+Todas llevan `id` y `gimnasio_id`, salvo `gimnasios` y las de `usuarios`: una misma persona puede ser socia de más de un gimnasio. En `ejercicios`, `gimnasio_id` vacío significa catálogo común.
 
 ### Gimnasio y marca
 - `gimnasios`: nombre, `slug`, zona horaria, más la configuración de los ajustes 2 y 3.
@@ -66,6 +67,8 @@ Todas llevan `id` y `gimnasio_id`, salvo `gimnasios`. En `ejercicios`, `gimnasio
 - `staff`: usuario, rol (`admin` | `instructor` | `recepcion`), foto y bio pública.
 - `socios`: nombre, apellido, email, teléfono en formato internacional, fecha de nacimiento, fecha de alta, estado, `codigo_kiosco` (cifrado), `usuario_id` (opcional), acepta contacto por WhatsApp, `color` (`azul` | `verde` | `amarillo` | `naranja` | `rojo` | `violeta`; arranca en azul).
 - `dispositivos`: tipo (`entrada` | `kiosco` | `instructor`), nombre.
+- `usuarios`, `usuario_sesiones`, `usuario_cuentas`, `usuario_codigos`: quién puede entrar, sus sesiones abiertas y los códigos de 6 números. Son de Better Auth.
+- `intentos`: cuándo se pidió cada código, para poner un límite. Guarda un resumen cifrado, no el correo, y se borra al día siguiente. No lleva `gimnasio_id`.
 
 ### Rutinas
 - `ejercicios`: nombre, músculo principal, músculos secundarios, equipamiento. Los músculos salen de una lista fija (ver "Figura muscular").
@@ -175,10 +178,16 @@ La primera vez, el ingreso completa `usuario_id` en su fila de `socios`.
 Por qué un código y no otra cosa: la contraseña se olvida y termina en recepción, el enlace por correo en iPhone abre Safari y no la app instalada, y WhatsApp o SMS se pagan por mensaje.
 
 Detalles:
-- [Supuesto] Puede pedir otro código después de un minuto. Vale solo el último.
+- [OK] Para volver a entrar (otro celular o sesión vencida) usa otro código, sin contraseña.
+- [OK] La sesión se guarda en la base, sin JWT: así se puede cortar al instante y también les sirve a las apps. [Supuesto] Se vence a los 90 días sin usar la app.
+- [Supuesto] Puede pedir otro código después de un minuto. Vale solo el último, por 5 minutos, y se anula al tercer error.
 - [Supuesto] El gimnasio se reconoce por la dirección de la app (su subdominio), así el socio no lo elige.
-- Avisar que un correo no está cargado deja averiguar quién es socio. Hay que limitar los intentos.
-- Para producción hace falta un servicio de envío de correos.
+- Una app de tienda no tiene subdominio: hay que ver de qué otra forma sabe el gimnasio. Ver la pregunta 12.
+- Avisar que un correo no está cargado deja averiguar quién es socio, por eso hay límites. [Supuesto] Por hora: 5 códigos por socio y 50 correos desconocidos por conexión. El segundo es alto porque en el gimnasio todos salen por el mismo wifi.
+- [Supuesto] Si el gimnasio le pasa un correo a otro socio, entra el nuevo y el anterior deja de poder.
+- [Supuesto] En un mismo gimnasio, un correo es de un solo socio: con el correo solo no se sabría quién entra. Ver la pregunta 10.
+- Para producción hace falta un servicio de envío de correos. Mientras tanto, el código aparece en la consola.
+- Al publicar hay que revisar dos cosas: que el servidor informe bien la dirección de quien se conecta (de eso depende el límite por conexión) y que el plan gratis permita un subdominio por gimnasio.
 - Falta "Cerrar sesión" en el Perfil.
 - Falta probar en un iPhone si, al entrar en Safari y después instalar la app, pide ingresar de nuevo.
 
@@ -309,6 +318,12 @@ Detalles:
 - De perfil no se entienden los movimientos hacia los costados, como las elevaciones laterales: necesitan otra vista.
 - La técnica de cada movimiento la tiene que revisar un instructor antes de usarla con socios.
 
+## Permisos por gimnasio
+
+Los controla la base, no solo el código. La app entra con un usuario propio (`persistencia_app`) que no es dueño de las tablas, y antes de cada consulta indica en qué gimnasio está (`app.gimnasio_id`). Si no lo indica, no ve ningún socio.
+
+Cada tabla nueva tiene que activar sus permisos por fila en la misma migración que la crea. Hay una prueba que falla si alguna no los tiene.
+
 ## Permisos sobre datos de salud
 
 Recepción no accede a `observaciones_socio` ni a `mediciones_corporales`. De `ausencias` ve solo las fechas, a través de una vista. Esa vista tiene que filtrar por gimnasio y por rol en su propia definición, porque lee una tabla que recepción no puede leer.
@@ -328,11 +343,14 @@ Límites gratis consultados el 23/12/2026. Cambian seguido: revisarlos antes de 
 
 Las 26 tablas están relacionadas entre sí, así que pasar de Firestore o DynamoDB a Postgres obliga a rehacer datos, consultas y permisos, aunque el código esté en capas. De Postgres a Postgres se copia la base.
 
-[Falta OK] Propuesta:
-- Postgres en Docker mientras se desarrolla. Para publicar: Neon, o Supabase si se pausa un proyecto.
-- Las pantallas no conocen al proveedor: hablan con una capa propia, y una sola carpeta sabe qué base hay detrás.
-- El ingreso con código, con Better Auth: guarda los usuarios en nuestra base, así se mudan con ella. Los correos, con Resend (3.000 por mes y 100 por día gratis).
-- Para publicar la app, Netlify: su plan gratis permite uso comercial (300 créditos por mes; cada publicación gasta 15). El plan gratis de Vercel es solo para uso no comercial.
+Cómo seguimos:
+- [OK] Postgres en Docker mientras se desarrolla.
+- [Falta OK] Para publicar: Neon, o Supabase si se pausa un proyecto. Se decide en ese momento.
+- [OK] Las pantallas no conocen al proveedor: hablan con una capa propia, y una sola carpeta sabe qué base hay detrás.
+- [OK] Esa capa se expone como una API, para que la PWA y después las apps de Android y iOS usen la misma.
+- [OK] El ingreso con código, con Better Auth: guarda los usuarios en nuestra base, así se mudan con ella.
+- [Falta OK] Los correos, con Resend (3.000 por mes y 100 por día gratis).
+- [Falta OK] Para publicar la app, Netlify: su plan gratis permite uso comercial (300 créditos por mes; cada publicación gasta 15). El plan gratis de Vercel es solo para uso no comercial.
 
 ## Fuera de la demo
 
@@ -351,3 +369,4 @@ Reservas con créditos, lista de espera, tienda, facturación, datos de relojes,
 9. Cuando las series son distintas, ¿el instructor ajusta en la sala la carga de la serie que sigue o la de todas las que faltan?
 10. ¿Cómo entra un socio que no tiene correo, o que comparte uno con otro socio?
 11. La primera vez, ¿tiene que aceptar los términos y la política de privacidad antes de entrar? Para verlo con el abogado, junto con los datos de salud.
+12. En las tiendas, ¿va una sola app para todos los gimnasios o una por gimnasio con marca blanca? De eso depende cómo sabe la app de qué gimnasio es el socio. Para cuando lleguen las apps.

@@ -1,0 +1,23 @@
+# Base de datos para desarrollar. Solo se puede entrar desde esta máquina.
+name: persistencia-fit
+
+services:
+  db:
+    image: postgres:17
+    container_name: persistencia-fit-db
+    environment:
+      POSTGRES_DB: persistencia_fit
+      POSTGRES_USER: persistencia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en el archivo .env}
+    ports:
+      - '127.0.0.1:5440:5432'
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U persistencia -d persistencia_fit']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  datos:

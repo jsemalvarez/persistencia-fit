@@ -1,0 +1,91 @@
+/* Colores y medidas de toda la app. Salen del prototipo. */
+:root {
+  --fondo: #03070b;
+  --panel: #060a0e;
+  --sobre-luz: #02060a;
+  --texto: #eef6fa;
+  --texto-suave: #c3d3dc;
+  --texto-apagado: #a4b6c1;
+
+  --fuente-titulo: var(--oxanium), sans-serif;
+  --fuente-texto: var(--saira), 'Segoe UI', sans-serif;
+
+  --margen: 20px;
+  color-scheme: dark;
+}
+
+/* Cada socio elige su color. --contraste es para avisos y para cuando se pasa del descanso. */
+:root,
+[data-color='azul'] {
+  --luz: #27e1ff;
+  --contraste: #ff9a3c;
+}
+[data-color='verde'] {
+  --luz: #3dff94;
+  --contraste: #ff5ca8;
+}
+[data-color='amarillo'] {
+  --luz: #ffe03d;
+  --contraste: #ff5ca8;
+}
+[data-color='naranja'] {
+  --luz: #ff9320;
+  --contraste: #4fd8ff;
+}
+[data-color='rojo'] {
+  --luz: #ff4848;
+  --contraste: #4fd8ff;
+}
+[data-color='violeta'] {
+  --luz: #b48cff;
+  --contraste: #ff6b4a;
+}
+
+/* El borde encendido del campo en el que se está escribiendo. Va acá para que siga al color del socio. */
+[data-color] {
+  --foco: 0 0 0 1px var(--luz), 0 0 22px color-mix(in srgb, var(--luz) 40%, transparent);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

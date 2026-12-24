@@ -1,0 +1,13 @@
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  font-size: 22px;
+}
+
+.marca svg {
+  flex: none;
+}

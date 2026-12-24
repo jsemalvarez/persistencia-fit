@@ -1,0 +1,49 @@
+.escena {
+  --alto-suelo: min(244px, 29svh);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  overflow: clip; /* con hidden, enfocar un campo podía correr toda la pantalla */
+}
+
+.contenido {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: calc(40px + env(safe-area-inset-top)) var(--margen) 24px;
+}
+
+.fondo {
+  position: relative;
+  flex: none;
+  height: var(--alto-suelo);
+}
+
+/* La luz que sale del horizonte */
+.fondo::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 600px;
+  height: 300px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle 300px at 50% 100%, color-mix(in srgb, var(--luz) 34%, transparent), transparent);
+}
+
+.suelo {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 2400 / 244;
+  transform: translateX(-50%);
+  overflow: visible;
+}

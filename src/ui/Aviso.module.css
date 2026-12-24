@@ -1,0 +1,17 @@
+.aviso {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  line-height: 1.35;
+  color: var(--texto-suave);
+}
+
+.aviso svg {
+  flex: none;
+}
+
+.aviso strong {
+  display: block;
+  color: var(--texto);
+  font-weight: 600;
+}

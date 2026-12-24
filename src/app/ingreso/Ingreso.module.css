@@ -1,0 +1,143 @@
+.nota {
+  margin-top: 16px;
+  color: var(--texto-suave);
+  line-height: 1.35;
+}
+
+/* El correo */
+.correo {
+  display: block;
+  width: 100%;
+  height: 62px;
+  margin-top: 26px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--luz) 60%, transparent);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--texto);
+  font-size: 19px;
+}
+
+.correo::placeholder {
+  color: #8296a2;
+  opacity: 1;
+}
+
+.correo:focus {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.correo[aria-invalid='true'] {
+  border-color: var(--contraste);
+}
+
+.accion {
+  margin-top: 14px;
+}
+
+/* El código */
+.destino {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 17px;
+}
+
+.destino span {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destino button {
+  flex: none;
+}
+
+.codigo {
+  position: relative;
+  height: 66px;
+  margin-top: 12px;
+}
+
+.casillas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  height: 100%;
+}
+
+.casillas span {
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--luz) 35%, transparent);
+  background: var(--panel);
+  color: #fff;
+  font-family: var(--fuente-titulo);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.casillas [data-llena='true'],
+.casillas [data-toca='true'] {
+  border-color: var(--luz);
+}
+
+.codigo[data-mal='true'] .casillas span {
+  border-color: var(--contraste);
+}
+
+/* El campo de verdad es uno solo e invisible, arriba de las casillas: así anda el autocompletado del código. */
+.codigo input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 32px;
+}
+
+.codigo input:focus {
+  outline: none;
+}
+
+.codigo input::selection {
+  background: transparent;
+}
+
+.codigo:focus-within [data-toca='true'] {
+  box-shadow: var(--foco);
+}
+
+.codigo:focus-within [data-toca='true']::after {
+  content: '';
+  width: 3px;
+  height: 30px;
+  background: var(--luz);
+  animation: cursor 1.1s steps(1) infinite;
+}
+
+@keyframes cursor {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codigo:focus-within [data-toca='true']::after {
+    animation: none;
+  }
+}
+
+.entrando {
+  margin-top: 14px;
+  color: var(--luz);
+  font-size: 17px;
+  font-weight: 600;
+}

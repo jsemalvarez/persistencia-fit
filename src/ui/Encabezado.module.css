@@ -1,0 +1,21 @@
+.titulo {
+  margin-top: 42px;
+  font-size: 34px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.bajada {
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.bajada a {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--luz);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}

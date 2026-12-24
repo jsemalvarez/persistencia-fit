@@ -1,0 +1,50 @@
+/* El corte también recorta la sombra, por eso el brillo va en el de afuera. */
+.brillo {
+  display: block;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--luz) 47%, transparent));
+}
+
+.boton {
+  width: 100%;
+  min-height: 62px;
+  padding: 0 20px;
+  border: 0;
+  background: var(--luz);
+  color: var(--sobre-luz);
+  font-size: 19px;
+  font-weight: 600;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+
+.boton:focus-visible {
+  outline: 3px solid var(--sobre-luz);
+  outline-offset: -7px;
+}
+
+.texto {
+  min-height: 48px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--luz);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.boton:active,
+.texto:active {
+  opacity: 0.8;
+}
+
+.boton:disabled,
+.texto:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.texto:disabled {
+  color: var(--texto-apagado);
+}

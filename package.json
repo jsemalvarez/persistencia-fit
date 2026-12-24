@@ -1,0 +1,35 @@
+{
+  "name": "persistencia-fit",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:subir": "docker compose up -d --wait",
+    "db:bajar": "docker compose stop",
+    "db:migrar": "node --env-file=.env db/migrar.mjs",
+    "db:demo": "node --env-file=.env db/demo.mjs",
+    "probar": "node --env-file=.env --import ./pruebas/alias.mjs --test db/ingreso.test.mjs pruebas/ingreso.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/oxanium": "^5.3.1",
+    "@fontsource-variable/saira": "^5.3.1",
+    "better-auth": "^1.7.31",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "typescript": "^6.0.3"
+  }
+}
