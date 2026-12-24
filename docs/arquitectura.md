@@ -1,6 +1,6 @@
 # Persistencia Fit: modelo de datos
 
-Actualizado el 23/12/2026. El ingreso del socio ya funciona en el código; el resto es diseño.
+Actualizado el 24/12/2026. En el código ya están el ingreso del socio y su Inicio, con lo que le toca, su semana, su cuota y el último aviso. El resto es diseño.
 
 Marcas que uso:
 - **[OK]** lo acordamos.
@@ -77,16 +77,26 @@ Todas llevan `id` y `gimnasio_id`, salvo `gimnasios` y las de `usuarios`: una mi
 - `rutina_ejercicios`: orden, `series_objetivo`, **`reps_min`**, **`reps_max`**, `peso_sugerido_kg`, `descanso_sugerido_seg`, notas.
 - **`rutina_series`**: ejercicio de la rutina, número, `reps_min`, `reps_max`, `peso_sugerido_kg`. Tiene filas solo si las series son distintas entre sí.
 
+Ya están creadas. Faltan quién creó la rutina, las plantillas y el equipamiento: se suman con las vistas del instructor. Hasta entonces la app solo las lee.
+- [Supuesto] Un socio tiene una sola rutina activa. Las anteriores quedan guardadas.
+- [Supuesto] La vigencia es hasta cuándo la pensó el instructor. Si se pasa, el socio la sigue viendo hasta que le carguen otra.
+- El catálogo común tiene, por ahora, los 15 ejercicios de la demo.
+
 ### Asistencia y avisos
 - `ingresos`: socio, fecha y hora, medio (`qr` | `codigo` | `recepcion`), dispositivo o persona que lo registró.
-- `avisos`: texto, desde, hasta, quién lo cargó.
+- `avisos`: texto, desde, hasta (el último día que se ve; puede faltar), quién lo cargó.
 - Clases y reservas: se definen al diseñar cómo se reserva.
+
+`ingresos` ya está creada, con el socio y la hora. El medio y quién lo registró se suman con el QR; hasta entonces la app solo la lee. `avisos` también, sin quién lo cargó: se suma con recepción.
 
 ### Entrenamiento
 - `sesiones`: socio, `rutina_dia_id` (vacío si es sesión libre), origen (`celular` | `kiosco` | `instructor`), inicio, fin, estado, **`esfuerzo`** (1 a 10, opcional).
 - `series`: sesión, ejercicio, **`rutina_ejercicio_id`** (vacío si no estaba planificada), número, `peso_kg`, `reps`, `duracion_seg`, `registrada_en`, `descanso_seg`, quién la cargó.
 
 Una sesión abierta que queda varias horas sin actividad se cierra sola, con la hora de la última serie como fin.
+
+`sesiones` ya está creada, con el día de la rutina, el inicio y el fin. Lo demás se suma con "Empezar"; hasta entonces la app solo la lee.
+- Una rutina con la que ya se entrenó no se puede borrar: queda guardada.
 
 ### Seguimiento del socio
 - `ausencias`: desde, hasta, motivo, nota, quién la cargó.
@@ -98,8 +108,11 @@ Una sesión abierta que queda varias horas sin actividad se cierra sola, con la 
 ### Cuotas
 - `planes`: nombre, precio, activo, **`vencimiento`** (`mes_desde_alta` | `fin_de_mes`).
 - `suscripciones`: socio, plan, **`desde`**, **`hasta`**, **`precio`**, **`cancelada_en`**.
-- **`suscripcion_pausas`**: suscripción, desde, hasta (vacío mientras sigue pausada), quién la cargó.
+- **`suscripcion_pausas`**: suscripción, desde, hasta (el último día en pausa; vacío mientras sigue pausada), quién la cargó.
 - `pagos`: suscripción, fecha, monto, medio.
+
+Ya están creadas, menos `pagos` y quién cargó cada pausa: se suman con recepción. Hasta entonces la app solo las lee.
+- La base no acepta dos pausas encimadas en la misma suscripción.
 
 En **negrita**, lo que suman los tres ajustes.
 
@@ -128,7 +141,7 @@ El estado **se calcula** con las fechas, no se guarda. Así no queda una cuota "
 | 1 | Cancelada | tiene `cancelada_en` |
 | 2 | Pendiente | `desde` es posterior a hoy |
 | 3 | Pausada | hay una pausa vigente hoy |
-| 4 | Vencida | `hasta` es anterior a hoy |
+| 4 | Vencida | el vencimiento es anterior a hoy |
 | 5 | Por vencer | faltan `dias_aviso_vencimiento` días o menos |
 | 6 | Activa | todo lo demás |
 
@@ -139,7 +152,9 @@ Vencimiento, para un alta del 14 de abril:
 Detalles:
 - `precio` se copia del plan al crear la suscripción, para que un aumento no cambie lo ya cobrado.
 - [Supuesto] Cada renovación es una suscripción nueva. Si paga antes, queda "pendiente" hasta que empieza.
-- [Supuesto] Al terminar una pausa, `hasta` se corre los días que estuvo pausada.
+- [Supuesto] Los días de pausa corren el vencimiento. `hasta` no se toca: se suman al calcular.
+- [Supuesto] Si el socio tiene varias suscripciones, vale la que corre hoy. Si no hay ninguna, la que está por empezar; si tampoco, la última.
+- [Supuesto] Si ya pagó la que sigue, sin días en el medio, ve el vencimiento de esa. Así no le aparece "por vencer" al que ya pagó.
 - [Supuesto] `dias_aviso_vencimiento` arranca en 7 y cada gimnasio lo cambia. CrossHero usa 14, pero en una cuota mensual eso es la mitad del mes.
 
 ## Ajuste 3: retención por niveles
@@ -219,14 +234,33 @@ Detalles:
 Siempre están la próxima clase, si reservó una, su semana, su cuota y el último aviso. Nunca muestra cargas, calorías ni porcentajes de objetivos.
 
 Detalles:
-- La cuota se ve siempre, con la fecha de vencimiento.
+- La tarjeta con lo que le toca muestra el nombre del día, cuántos ejercicios son y la figura. Qué día es sale de la regla de "Mi rutina".
+- [Supuesto] Si todavía no tiene rutina, dice "Tu instructor todavía no cargó tu rutina", sin figura.
 - [Supuesto] Para cancelar una clase hay que abrirla y confirmar.
+- Su semana muestra los siete días, de lunes a domingo, con los que hizo el check-in encendidos y hoy con un círculo hasta que entra. A los que faltó no les pone ninguna marca.
+- [Supuesto] Arriba dice cuántos días vino de los que marca su rutina: "2 de 3 días". Si no tiene rutina, o ya vino más de lo que marca, dice solo "4 días".
+- [Supuesto] Si entra dos veces en el mismo día, cuenta uno.
+- [Supuesto] El aviso que se ve es el que empezó último, entre los que se ven hoy. Cuando termina, vuelve el anterior. Si no hay ninguno, ese renglón no aparece.
+- El aviso se lee entero en el Inicio. Cuando exista la pantalla de avisos, el renglón la abre.
+- Todavía faltan en el código la próxima clase, el QR con la hora de entrada, la campana, los botones y el menú de abajo: llegan con las pantallas que abren.
+- La cuota se ve siempre, con la fecha de vencimiento. Solo informa: vencida o no, la app se usa igual.
+
+| Estado | Lo que ve el socio |
+|---|---|
+| Activa | "Al día" y "Vence el 10/1" |
+| Por vencer | "Por vencer" y "Vence el 10/1", "Vence mañana" o "Vence hoy" |
+| Vencida | "Vencida" y "Venció el 10/1", en el color de contraste |
+| Pausada o cancelada | El estado y "Desde el 10/1" |
+| Pendiente | "Por empezar" y "Empieza el 10/1". "Pendiente" se podría leer como que la debe |
+| Nunca tuvo una | "Sin cargar" |
 
 ## Mi rutina
 
 Es lo que abre "Ir a mi rutina": los ejercicios de hoy, con la figura y "Empezar". Arriba están los días de la rutina, con una marca en los que ya hizo esta semana.
 
 - **Qué día abre:** el que sigue al último que hizo, según `rutina_dia_id` de su última sesión. No depende del día de la semana: si faltó, no se saltea ninguno.
+  - Cuentan solo las sesiones terminadas, y una sesión libre no cambia el día que toca.
+  - Con una rutina nueva arranca por el primer día.
 - **Mirar otro día:** al tocarlo se ven sus ejercicios y, si ya lo hizo, cuándo. "Hacer este día hoy" lo arranca, y el que tocaba queda para la próxima.
 - **Con el entrenamiento abierto:** el botón dice "Seguir con…", aunque esté mirando otro día.
 - **Después de entrenar:** abre en el que le toca la próxima, y "Ver lo de hoy" muestra el resumen.
@@ -370,3 +404,6 @@ Reservas con créditos, lista de espera, tienda, facturación, datos de relojes,
 10. ¿Cómo entra un socio que no tiene correo, o que comparte uno con otro socio?
 11. La primera vez, ¿tiene que aceptar los términos y la política de privacidad antes de entrar? Para verlo con el abogado, junto con los datos de salud.
 12. En las tiendas, ¿va una sola app para todos los gimnasios o una por gimnasio con marca blanca? De eso depende cómo sabe la app de qué gimnasio es el socio. Para cuando lleguen las apps.
+13. ¿Cómo se planifica un ejercicio que va por tiempo, como una plancha? Hoy lo planificado es en repeticiones. Para ver antes de las vistas del instructor.
+14. ¿Un socio puede tener dos planes a la vez, por ejemplo musculación y funcional? Hoy el Inicio muestra una sola cuota.
+15. Si paga unos días después del vencimiento, ¿la cuota nueva corre desde que pagó o conserva el día de siempre? Para ver antes de que recepción cargue cuotas.

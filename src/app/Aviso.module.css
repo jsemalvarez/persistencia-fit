@@ -1,0 +1,19 @@
+.aviso {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Del alto de un renglón, para que quede a la par del primero */
+.aviso svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.aviso p {
+  min-width: 0;
+}

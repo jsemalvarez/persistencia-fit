@@ -11,3 +11,14 @@
 .marca svg {
   flex: none;
 }
+
+.chica {
+  gap: 9px;
+  min-height: 48px;
+  font-size: 17px;
+}
+
+.chica svg {
+  width: 20px;
+  height: 20px;
+}

@@ -36,14 +36,3 @@
   transform: translateX(-50%);
   background: radial-gradient(circle 300px at 50% 100%, color-mix(in srgb, var(--luz) 34%, transparent), transparent);
 }
-
-.suelo {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: auto;
-  height: 100%;
-  aspect-ratio: 2400 / 244;
-  transform: translateX(-50%);
-  overflow: visible;
-}

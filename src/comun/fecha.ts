@@ -1,0 +1,12 @@
+/** "Viernes 18 de diciembre", según el reloj del gimnasio. */
+export function fechaLarga(fecha: Date, zonaHoraria: string): string {
+  const formato = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: zonaHoraria });
+  const texto = formato.format(fecha).replace(',', '');
+  return texto[0].toUpperCase() + texto.slice(1);
+}
+
+/** De '2027-01-10' a "10/1", o "10/1/27" con el año. */
+export function fechaCorta(fecha: string, { conAnio = false } = {}): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  return conAnio ? `${dia}/${mes}/${anio % 100}` : `${dia}/${mes}`;
+}

@@ -1,0 +1,32 @@
+import { enGimnasio } from '@/servidor/base';
+import type { Gimnasio } from '@/servidor/gimnasio';
+
+// Los días van de 0 (lunes) a 6 (domingo).
+export type Semana = {
+  vino: number[];
+  hoy: number;
+  meta: number | null; // los días que marca su rutina, o null si no tiene
+};
+
+/** Los días de esta semana en los que hizo el check-in, por el reloj del gimnasio. */
+export function semanaDelSocio(gimnasio: Gimnasio, socioId: string): Promise<Semana> {
+  return enGimnasio(gimnasio.id, async (db) => {
+    const { rows } = await db.query<Semana>(
+      `select
+         array(
+           select distinct extract(isodow from entro_en at time zone $2)::int - 1 as dia
+           from ingresos
+           where socio_id = $1
+             and entro_en >= lunes at time zone $2
+             and entro_en < (lunes + interval '7 days') at time zone $2
+           order by dia
+         ) as vino,
+         extract(isodow from ahora)::int - 1 as hoy,
+         (select dias_por_semana from rutinas where socio_id = $1 and activa) as meta
+       from (select now() at time zone $2 as ahora) a
+       cross join lateral (select date_trunc('week', ahora) as lunes) l`,
+      [socioId, gimnasio.zonaHoraria],
+    );
+    return rows[0];
+  });
+}

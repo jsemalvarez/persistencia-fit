@@ -1,0 +1,44 @@
+.tira {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.dia {
+  --punto: 6px;
+
+  display: grid;
+  justify-items: center;
+  color: var(--texto-apagado);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.dia::after {
+  content: '';
+  width: var(--punto);
+  height: var(--punto);
+  /* El lugar es siempre el mismo, para que los puntos queden alineados. */
+  margin: calc((22px - var(--punto)) / 2) 0 calc((14px - var(--punto)) / 2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--luz) 22%, transparent);
+}
+
+.dia[data-hoy] {
+  color: #fff;
+}
+
+/* Hoy, si todavía no vino */
+.dia[data-hoy]::after {
+  --punto: 12px;
+
+  border: 2px solid var(--luz);
+  background: none;
+}
+
+.dia[data-vino]::after {
+  --punto: 12px;
+
+  border: 0;
+  background: var(--luz);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--luz) 25%, transparent);
+}

@@ -1,0 +1,9 @@
+.suelo {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  height: 100%;
+  transform: translateX(-50%);
+  overflow: visible;
+}

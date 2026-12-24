@@ -1,0 +1,14 @@
+.figura {
+  --cuerpo: #07131a;
+
+  display: flex;
+  gap: 2px;
+}
+
+.figura svg {
+  display: block;
+  width: min(100px, 25.6vw);
+  aspect-ratio: 100 / 190;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--luz) 53%, transparent));
+}

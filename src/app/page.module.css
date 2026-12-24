@@ -1,0 +1,28 @@
+.inicio {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  /* El contenido va al centro; el suelo sigue hasta los bordes de la pantalla. */
+  padding: calc(14px + env(safe-area-inset-top)) max(var(--margen), 50% - 195px) calc(20px + env(safe-area-inset-bottom));
+  overflow: clip;
+}
+
+.saludo {
+  margin-top: 6px;
+  font-size: 34px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.fecha {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}

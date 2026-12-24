@@ -2,7 +2,7 @@
 
 App para gimnasios: el socio entrena con su rutina en el celular y el instructor ve la sala en vivo.
 
-Estado: recién empieza. El socio ya puede entrar con su correo y un código; sigue su pantalla de inicio.
+Estado: recién empieza. El socio ya puede entrar con su correo y un código, y ver su Inicio: qué día de la rutina le toca, los días que vino en la semana, cómo está su cuota y el último aviso del gimnasio.
 
 ## Correrlo
 
@@ -31,8 +31,8 @@ Para entrar, usá `martin@example.com` o `lucia@example.com`. No sale ningún co
 | `npm run db:subir` | Prender la base |
 | `npm run db:bajar` | Apagar la base, sin perder los datos |
 | `npm run db:migrar` | Crear las tablas que falten |
-| `npm run db:demo` | Cargar el gimnasio y los socios ficticios |
-| `npm run probar` | Probar los permisos de la base y el ingreso completo. Necesita la base prendida |
+| `npm run db:demo` | Cargar el gimnasio y los socios ficticios, con todo lo suyo. Si pasaron los días, corrido de nuevo pone al día las cuotas, los ingresos, las sesiones y los avisos |
+| `npm run probar` | Probar los permisos de la base, el ingreso y lo que calcula el Inicio. Necesita la base prendida |
 
 ## Carpetas
 
@@ -42,5 +42,5 @@ Para entrar, usá `martin@example.com` o `lucia@example.com`. No sale ningún co
 - `src/ui`: las piezas que comparten las pantallas.
 - `src/comun`: lo que usan tanto las pantallas como el servidor.
 - `db/migraciones`: las tablas, en SQL y en orden. Una migración que ya se aplicó no se edita: se agrega otra.
-- `pruebas`: las del ingreso. Las de la base están en `db`.
+- `pruebas`: las del servidor. Las de la base están en `db`.
 - `docs`: el diseño y las decisiones, en [arquitectura.md](docs/arquitectura.md).

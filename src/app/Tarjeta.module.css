@@ -1,0 +1,36 @@
+.tarjeta {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 124px;
+  padding: 11px 12px 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--luz) 33%, transparent);
+  background: var(--panel);
+}
+
+.rotulo {
+  color: var(--texto-suave);
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.valor {
+  margin-top: 8px;
+  font-family: var(--fuente-titulo);
+  font-size: min(22px, 16.5cqi); /* en un celular angosto se achica para que entre en un renglón */
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Siempre contra el borde de abajo, para que las dos tarjetas queden parejas. */
+.detalle {
+  margin-top: auto;
+  padding-top: 8px;
+  line-height: 1.1;
+}
+
+.tarjeta[data-alerta] :is(.valor, .detalle) {
+  color: var(--contraste);
+}

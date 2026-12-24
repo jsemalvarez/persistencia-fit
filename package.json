@@ -12,7 +12,7 @@
     "db:bajar": "docker compose stop",
     "db:migrar": "node --env-file=.env db/migrar.mjs",
     "db:demo": "node --env-file=.env db/demo.mjs",
-    "probar": "node --env-file=.env --import ./pruebas/alias.mjs --test db/ingreso.test.mjs pruebas/ingreso.test.mjs"
+    "probar": "node --env-file=.env --import ./pruebas/alias.mjs --test \"db/*.test.mjs\" \"pruebas/*.test.mjs\""
   },
   "dependencies": {
     "@fontsource-variable/oxanium": "^5.3.1",
