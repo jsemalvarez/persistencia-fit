@@ -43,8 +43,8 @@ Marcas que uso:
 | Mi rutina | Abre con los ejercicios de hoy y tiene los días arriba (Día 1, Día 2, Día 3) para cambiar. Reemplaza al disco con "Empezar". Ver "Mi rutina" | [OK] |
 | Figura muscular | En el inicio y en Mi rutina muestra lo que toca; en Progreso, lo trabajado. Ver "Figura muscular" | [OK] |
 | Figura como selector | En la sesión libre, al armar la rutina y para marcar una lesión | [Falta OK] |
-| Costos | En 0 hasta que el proyecto traccione. No hay lugar libre en la capa gratuita de Supabase | [OK] |
-| Stack | Next.js + Postgres, con el proveedor detrás de una capa propia. Mientras se desarrolla, Postgres corre en Docker. Ver "Proveedor y costos" | [OK] |
+| Costos | En 0 hasta que el proyecto traccione | [OK] |
+| Stack | Next.js + Postgres, con el proveedor detrás de una capa propia. Mientras se desarrolla, Postgres corre en Docker; para stage y para publicar, Supabase. Ver "Proveedor y costos" | [OK] |
 | Rutina del día | Por rotación; el instructor puede cambiarla | [Falta OK] |
 | Descanso | Cronómetro automático al registrar la serie; si no tocan "listo", se estima con la serie siguiente | [Falta OK] |
 | Otros objetivos | Peso corporal y carga en un ejercicio | [Falta OK] |
@@ -381,13 +381,15 @@ Límites gratis consultados el 23/12/2026. Cambian seguido: revisarlos antes de 
 | Firebase (Spark) | Firestore: 1 GB, 50.000 lecturas y 20.000 escrituras por día | No es relacional; el ingreso con enlace manda 5 correos por día y no trae código de 6 números; publicar Next.js ahí pide el plan Blaze, con tarjeta |
 | AWS Amplify | Hasta USD 200 de crédito por 6 meses, solo para cuentas nuevas | Al vencer se suspende la cuenta si no se pasa al plan pago; DynamoDB tampoco es relacional |
 | Neon (Postgres) | 1 GB y 100 horas de cómputo por mes, sin tarjeta | Si se pasa, se suspende hasta el mes siguiente. Falta confirmar en sus términos el uso comercial |
-| Supabase (Postgres) | 2 proyectos activos; los pausados no cuentan | Los dos están ocupados. Se pausa con poca actividad en 7 días |
+| Supabase (Postgres) | 2 proyectos activos; los pausados no cuentan | Al 28/12/2026 queda lugar para uno, y stage y producción son dos. Se pausa con poca actividad en 7 días |
 
 Las 26 tablas están relacionadas entre sí, así que pasar de Firestore o DynamoDB a Postgres obliga a rehacer datos, consultas y permisos, aunque el código esté en capas. De Postgres a Postgres se copia la base.
 
 Cómo seguimos:
 - [OK] Postgres en Docker mientras se desarrolla.
-- [Falta OK] Para publicar: Neon, o Supabase si se pausa un proyecto. Se decide en ese momento.
+- [OK] Para stage y para publicar: Supabase.
+- [Supuesto] De Supabase se usa solo la base. Su API pública se apaga: a los datos se entra únicamente por nuestra capa.
+- Probado con la versión de Postgres que usa Supabase: las tablas, los datos de la demo y los recorridos de la app andan sin cambios.
 - [OK] Las pantallas no conocen al proveedor: hablan con una capa propia, y una sola carpeta sabe qué base hay detrás.
 - [OK] Esa capa se expone como una API, para que la PWA y después las apps de Android y iOS usen la misma.
 - [OK] El ingreso con código, con Better Auth: guarda los usuarios en nuestra base, así se mudan con ella.
