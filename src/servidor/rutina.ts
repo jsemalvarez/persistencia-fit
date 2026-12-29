@@ -22,6 +22,7 @@ export type EjercicioDeRutina = {
   nombre: string;
   series: Repeticiones[]; // una por serie: pueden ser distintas entre sí
   musculos: MusculoTrabajado[]; // primero el principal
+  movimiento: string | null; // cuál es su dibujo en movimiento, si tiene
   nota: string | null;
 };
 
@@ -50,7 +51,7 @@ export function rutinaDelSocio(gimnasio: Gimnasio, socioId: string): Promise<Rut
     if (dias.length === 0) return null;
 
     const { rows: planificados } = await db.query<Planificado>(
-      `select p.rutina_dia_id as dia, p.id, e.nombre, p.notas as nota,
+      `select p.rutina_dia_id as dia, p.id, e.nombre, e.movimiento, p.notas as nota,
          e.musculo_principal as principal, e.musculos_secundarios as secundarios,
          (
            select json_agg(json_build_object(
@@ -80,8 +81,8 @@ export function rutinaDelSocio(gimnasio: Gimnasio, socioId: string): Promise<Rut
         return {
           nombre,
           ejercicios: delDia.map((ejercicio) => {
-            const { id, nombre, series, nota } = ejercicio;
-            return { id, nombre, series, musculos: sumarMusculos([ejercicio]), nota };
+            const { id, nombre, series, movimiento, nota } = ejercicio;
+            return { id, nombre, series, musculos: sumarMusculos([ejercicio]), movimiento, nota };
           }),
           musculos: sumarMusculos(delDia),
           hecho,

@@ -157,13 +157,14 @@ test('trae los ejercicios en el orden del instructor y suma las series al múscu
   ]);
 });
 
-test('de cada ejercicio trae las repeticiones, sus músculos y la nota', async () => {
+test('de cada ejercicio trae las repeticiones, sus músculos, el dibujo y la nota', async () => {
   const [dia] = await cargarRutina('Uno');
   await planificar(dia, 1, 2, 'cuadriceps', ['gluteos', 'lumbares'], { notas: 'La espalda firme.' });
   const distintas = await planificar(dia, 2, 3, 'gemelos', [], { peso_sugerido_kg: 40 });
   for (const [numero, reps] of [[2, 10], [1, 12], [3, 8]]) {
     await agregar('rutina_series', { gimnasio_id: gimnasio.id, rutina_ejercicio_id: distintas, numero, reps_min: reps, reps_max: reps });
   }
+  await db.query(`update ejercicios set movimiento = 'gemelos-de-pie' where id = (select ejercicio_id from rutina_ejercicios where id = $1)`, [distintas]);
   const [iguales, piramide] = (await rutina()).dias[0].ejercicios;
   assert.deepEqual(iguales.series, [{ min: 8, max: 10 }, { min: 8, max: 10 }]);
   assert.deepEqual(iguales.musculos, [
@@ -174,7 +175,9 @@ test('de cada ejercicio trae las repeticiones, sus músculos y la nota', async (
   assert.equal(iguales.nota, 'La espalda firme.');
   assert.deepEqual(piramide.series, [{ min: 12, max: 12 }, { min: 10, max: 10 }, { min: 8, max: 8 }]);
   assert.equal(piramide.nota, null);
-  assert.deepEqual(Object.keys(piramide), ['id', 'nombre', 'series', 'musculos', 'nota']); // la carga no viaja a esta pantalla
+  assert.equal(iguales.movimiento, null);
+  assert.equal(piramide.movimiento, 'gemelos-de-pie');
+  assert.deepEqual(Object.keys(piramide), ['id', 'nombre', 'series', 'musculos', 'movimiento', 'nota']); // la carga no viaja a esta pantalla
 });
 
 test('el plan de un ejercicio se lee como lo diría el instructor', () => {

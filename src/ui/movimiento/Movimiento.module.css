@@ -1,0 +1,85 @@
+/* El piso sigue de largo hacia los dos lados: lo corta quien lo contiene. */
+.dibujo {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--luz);
+}
+
+.reflejo {
+  stroke-opacity: 0.2;
+  stroke-width: 7;
+}
+
+.piso {
+  stroke: #fff;
+  stroke-opacity: 0.8;
+  stroke-width: 1.4;
+}
+
+/* El cuerpo */
+.borde {
+  stroke-opacity: 0.78;
+  stroke-width: 3.6;
+}
+
+.lejos .borde {
+  stroke-opacity: 0.28;
+}
+
+.piel {
+  fill: var(--panel);
+  stroke: none;
+}
+
+.detalle {
+  stroke-opacity: 0.45;
+  stroke-width: 1.2;
+}
+
+.musculo {
+  fill: var(--luz);
+  fill-opacity: 0.08;
+  stroke-opacity: 0.4;
+  stroke-width: 1.2;
+}
+
+.apoyo {
+  fill: var(--luz);
+  fill-opacity: 0.34;
+  stroke: #fff;
+  stroke-opacity: 0.5;
+  stroke-width: 1.4;
+}
+
+.principal > :last-child {
+  fill: var(--luz);
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+
+/* El equipo */
+.fuerte {
+  fill: var(--luz);
+  fill-opacity: 0.04;
+  stroke-opacity: 0.55;
+  stroke-width: 2.6;
+}
+
+.suave {
+  stroke-opacity: 0.34;
+  stroke-width: 1.4;
+}
+
+.lleno {
+  fill: color-mix(in srgb, var(--luz) 9%, var(--panel));
+  stroke-opacity: 0.55;
+  stroke-width: 1.6;
+}
+
+.punta {
+  fill: var(--fondo);
+  stroke: #fff;
+  stroke-width: 2;
+}

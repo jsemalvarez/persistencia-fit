@@ -39,7 +39,7 @@ Para entrar, usá `martin@example.com` o `lucia@example.com`. No sale ningún co
 - `src/app`: las pantallas. Las del socio, que comparten el menú de abajo, están en `(socio)`. Los colores y medidas de toda la app están en `globals.css`.
 - `src/app/api`: la API. La usan las pantallas, y más adelante las apps de Android y iOS.
 - `src/servidor`: lo que hay detrás de la API. Es la única carpeta que sabe qué base se usa y cómo se mandan los correos.
-- `src/ui`: las piezas que comparten las pantallas.
+- `src/ui`: las piezas que comparten las pantallas. En `movimiento` está la figura que hace el ejercicio.
 - `src/comun`: lo que usan tanto las pantallas como el servidor.
 - `db/migraciones`: las tablas, en SQL y en orden. Una migración que ya se aplicó no se edita: se agrega otra.
 - `pruebas`: las del servidor. Las de la base están en `db`.

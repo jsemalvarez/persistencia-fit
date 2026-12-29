@@ -71,7 +71,7 @@ Todas llevan `id` y `gimnasio_id`, salvo `gimnasios` y las de `usuarios`: una mi
 - `intentos`: cuándo se pidió cada código, para poner un límite. Guarda un resumen cifrado, no el correo, y se borra al día siguiente. No lleva `gimnasio_id`.
 
 ### Rutinas
-- `ejercicios`: nombre, músculo principal, músculos secundarios, equipamiento. Los músculos salen de una lista fija (ver "Figura muscular").
+- `ejercicios`: nombre, músculo principal, músculos secundarios, equipamiento, `movimiento` (qué dibujo en movimiento usa; vacío si no tiene). Los músculos salen de una lista fija (ver "Figura muscular").
 - `rutinas`: socio (vacío si es plantilla), creador, vigencia, activa, `dias_por_semana`.
 - `rutina_dias`: orden, nombre.
 - `rutina_ejercicios`: orden, `series_objetivo`, **`reps_min`**, **`reps_max`**, `peso_sugerido_kg`, `descanso_sugerido_seg`, notas.
@@ -354,6 +354,7 @@ Detalles:
 [OK] En "Cómo se hace", una figura de perfil hace el movimiento con el músculo encendido, en lugar del frente y la espalda. Están los cinco del día de piernas: sentadilla con barra, prensa a 45°, peso muerto rumano, curl femoral y gemelos de pie. Los ejercicios de los otros días siguen con frente y espalda: se dibujan junto con las vistas del instructor.
 
 - Es un dibujo propio, sin licencias de terceros: un muñeco articulado con sus músculos. Cada ejercicio es una postura inicial, una final y el equipo que usa, no un dibujo nuevo.
+- Cada ejercicio dice cuál es su dibujo en `ejercicios.movimiento`. Si un gimnasio le cambia el nombre o carga uno propio parecido, puede usar el mismo.
 - [Supuesto] Máquinas elegidas para la demo: curl femoral acostado y gemelos en máquina con apoyo en los hombros y escalón. Si el gimnasio usa otras, cambia el equipo y la postura.
 - Toma el color del socio. Si el celular pide menos movimiento, queda quieta en la posición final.
 - De perfil no se entienden los movimientos hacia los costados, como las elevaciones laterales: necesitan otra vista.

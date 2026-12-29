@@ -1,6 +1,8 @@
 // Prueba las tablas de la rutina, las sesiones, las cuotas, los ingresos y los avisos contra la base local. Todo lo que escribe se deshace al terminar.
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
+import { MUSCULOS_DE_PERFIL } from '@/ui/movimiento/cuerpo';
+import { MOVIMIENTOS } from '@/ui/movimiento/movimientos';
 import { conectarComoAdmin, esLocal } from './conexion.mjs';
 import { cargarDemo } from './demo-datos.mjs';
 
@@ -142,6 +144,7 @@ for (const [que, tabla, datos, code = NO_CUMPLE] of [
   ['un músculo que no está en la figura', 'ejercicios', () => ({ nombre: 'X', musculo_principal: 'cuello' })],
   ['un músculo de apoyo que no está en la figura', 'ejercicios', () => ({ nombre: 'X', musculo_principal: 'pecho', musculos_secundarios: ['triceps', 'cuello'] })],
   ['el mismo músculo como principal y de apoyo', 'ejercicios', () => ({ nombre: 'X', musculo_principal: 'pecho', musculos_secundarios: ['pecho'] })],
+  ['un dibujo sin nombre', 'ejercicios', () => ({ nombre: 'X', musculo_principal: 'pecho', movimiento: '' })],
   ['un ejercicio propio repetido', 'ejercicios', () => ({ nombre: 'Propio de prueba-a', gimnasio_id: a.gimnasio, musculo_principal: 'pecho' }), REPETIDO],
   ['ocho días por semana', 'rutinas', () => ({ gimnasio_id: a.gimnasio, socio_id: a.socio, dias_por_semana: 8, desde: '2026-01-01', activa: false })],
   ['una rutina que termina antes de empezar', 'rutinas', () => ({ gimnasio_id: a.gimnasio, socio_id: a.socio, dias_por_semana: 3, desde: '2026-02-01', hasta: '2026-01-01', activa: false })],
@@ -274,4 +277,15 @@ test('en la demo, la pirámide de la prensa tiene una fila por serie', async () 
      group by j.nombre, e.id`,
   );
   assert.deepEqual(rows, [{ nombre: 'Prensa a 45°', series: 3, reps_min: 8, reps_max: 12, detalle: ['110x12', '120x10', '130x8'] }]);
+});
+
+test('en la demo, los cinco ejercicios de piernas tienen su dibujo, y se les ve el músculo que trabajan', async () => {
+  await cargarDemo(db);
+  const { rows } = await db.query('select nombre, movimiento, musculo_principal as musculo from ejercicios where movimiento is not null order by nombre');
+  assert.deepEqual(rows.map(({ nombre }) => nombre), ['Curl femoral', 'Gemelos de pie', 'Peso muerto rumano', 'Prensa a 45°', 'Sentadilla con barra']);
+  for (const { nombre, movimiento, musculo } of rows) {
+    assert.ok(MOVIMIENTOS[movimiento], nombre);
+    assert.ok(Object.values(MUSCULOS_DE_PERFIL).some((musculos) => musculos[musculo]), `${nombre}: ${musculo}`);
+  }
+  assert.deepEqual(rows.map(({ movimiento }) => movimiento).sort(), Object.keys(MOVIMIENTOS).sort());
 });

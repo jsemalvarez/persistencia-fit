@@ -27,6 +27,15 @@ const ejercicios = {
   'Gemelos de pie': ['gemelos'],
 };
 
+// Los que tienen dibujo en movimiento. Los demás muestran la figura de frente y de espalda.
+const movimientos = {
+  'Sentadilla con barra': 'sentadilla',
+  'Prensa a 45°': 'prensa',
+  'Peso muerto rumano': 'peso-muerto-rumano',
+  'Curl femoral': 'curl-femoral',
+  'Gemelos de pie': 'gemelos-de-pie',
+};
+
 const rutinaDeMartin = {
   diasPorSemana: 3,
   desde: '2026-10-05',
@@ -97,10 +106,11 @@ export async function cargarDemo(db) {
   const idDeEjercicio = {};
   for (const [nombre, [principal, ...secundarios]] of Object.entries(ejercicios)) {
     idDeEjercicio[nombre] = await insertar(
-      `insert into ejercicios (nombre, musculo_principal, musculos_secundarios) values ($1, $2, $3)
+      `insert into ejercicios (nombre, musculo_principal, musculos_secundarios, movimiento) values ($1, $2, $3, $4)
        on conflict (gimnasio_id, nombre) do update
-       set musculo_principal = excluded.musculo_principal, musculos_secundarios = excluded.musculos_secundarios`,
-      [nombre, principal, secundarios],
+       set musculo_principal = excluded.musculo_principal, musculos_secundarios = excluded.musculos_secundarios,
+         movimiento = excluded.movimiento`,
+      [nombre, principal, secundarios, movimientos[nombre]],
     );
   }
 
