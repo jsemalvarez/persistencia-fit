@@ -4,6 +4,7 @@ import { exigirSuperAdmin } from '@/app/pedido';
 import { contar } from '@/comun/texto';
 import { gimnasiosDeLaPlataforma } from '@/servidor/plataforma';
 import { EnlaceBoton } from '@/ui/Boton';
+import { Oculto } from '@/ui/Oculto';
 import { dominioDeLosGimnasios } from '../dominio';
 import estilos from './page.module.css';
 
@@ -26,7 +27,7 @@ export default async function Gimnasios() {
             <p className={estilos.socios}>{contar(socios, 'socio')}</p>
             <a href={`//${direccion}.${dominio}`} target="_blank" rel="noreferrer">
               {direccion}.{dominio}
-              <span className={estilos.oculto}> (se abre en otra pestaña)</span>
+              <Oculto> (se abre en otra pestaña)</Oculto>
             </a>
             {admins.length === 0 && <p className={estilos.admin}>Todavía no tiene admin</p>}
             {admins.map(({ nombre: admin, correo }) => (

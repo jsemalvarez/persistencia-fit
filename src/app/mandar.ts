@@ -9,14 +9,16 @@ export const AVISOS_DE_SIEMPRE = {
 export type Respuesta<T> = { datos: T } | { motivo: string };
 
 /** Manda datos a la API. Si algo sale mal, devuelve el motivo que dio el servidor, o uno de los de siempre. */
-export async function mandar<T>(ruta: string, cuerpo: object, metodo: 'POST' | 'PUT' | 'DELETE' = 'POST'): Promise<Respuesta<T>> {
+export const mandar = <T>(ruta: string, cuerpo: object, metodo: 'POST' | 'PUT' | 'DELETE' = 'POST') =>
+  pedir<T>(ruta, { method: metodo, headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+/** Lo mismo, para lo que solo pregunta. */
+export const traer = <T>(ruta: string) => pedir<T>(ruta);
+
+async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<Respuesta<T>> {
   let respuesta;
   try {
-    respuesta = await fetch(`/api/${ruta}`, {
-      method: metodo,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(cuerpo),
-    });
+    respuesta = await fetch(`/api/${ruta}`, opciones);
   } catch {
     return { motivo: 'conexion' };
   }

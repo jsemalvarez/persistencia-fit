@@ -1,0 +1,53 @@
+.opciones {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opciones > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 16px;
+  border: 1px solid color-mix(in srgb, var(--luz) 40%, transparent);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.opciones label {
+  cursor: pointer;
+}
+
+.opciones label:has(:checked) {
+  border-color: var(--luz);
+  background: color-mix(in srgb, var(--luz) 16%, transparent);
+  box-shadow: inset 4px 0 var(--luz);
+}
+
+.opciones label:has(:focus-visible) {
+  outline: 2px solid var(--luz);
+  outline-offset: 2px;
+}
+
+/* Se toca todo el recuadro. Lo elegido lo dicen el fondo y la línea del costado. */
+.opciones input {
+  position: absolute;
+  opacity: 0;
+}
+
+.opciones span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.opciones small {
+  color: var(--texto-suave);
+  font-size: 15px;
+  font-weight: 400;
+}

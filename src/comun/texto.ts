@@ -1,3 +1,5 @@
+import type { Cambios } from '@/comun/entrenamiento';
+
 /** Cuántas repeticiones se planificaron en una serie. */
 export type Repeticiones = { min: number; max: number };
 
@@ -19,7 +21,8 @@ export function describirPeso(series: { peso: number | null }[]): string {
   return new Set(pesos).size > 1 ? enumerar.format(pesos) : pesos[0];
 }
 
-const describirRango = ({ min, max }: Repeticiones) => (min === max ? `${min}` : `${min} a ${max}`);
+/** "8 a 10", o "8" */
+export const describirRango = ({ min, max }: Repeticiones) => (min === max ? `${min}` : `${min} a ${max}`);
 
 /** Las de una sola serie: "De 8 a 10 repeticiones", o "12 repeticiones" */
 export const describirRepeticiones = (serie: Repeticiones) =>
@@ -36,8 +39,24 @@ export function describirHechas(series: { reps: number; peso: number | null }[])
     else tandas.push({ peso, reps: [reps] });
   }
   if (tandas.length === 1 && tandas[0].peso === null) return series.length === 1 ? contarRepeticiones(series[0].reps) : `${tandas[0].reps.join(', ')} repeticiones`;
-  return tandas.map(({ peso, reps }) => `${enKilos(peso)} × ${reps.join(', ')}`).join(' · ');
+  return tandas.map(({ peso, reps }) => `${sinCortar(`${enKilos(peso)} × `)}${reps.join(', ')}`).join(' · ');
 }
+
+/** Con espacios que no cortan el renglón, para que el peso quede al lado de sus repeticiones. */
+const sinCortar = (texto: string) => texto.replaceAll(' ', '\u00a0');
+
+/** "Diego corrigió la serie 2", o "Diego corrigió las series 1 y 3". Si fue más de una persona, una frase por cada una. */
+export function describirCorrecciones(series: { corrigio?: string | null }[]): string {
+  const cuales = new Map<string, string[]>();
+  series.forEach(({ corrigio }, i) => {
+    if (corrigio) cuales.set(corrigio, [...(cuales.get(corrigio) ?? []), `${i + 1}`]);
+  });
+  return [...cuales].map(([quien, suyas]) => `${quien} corrigió ${suyas.length === 1 ? 'la serie' : 'las series'} ${enumerar.format(suyas)}`).join('. ');
+}
+
+/** "Diego lo puso en lugar de sentadilla con barra. Carla ajustó la carga". Si no le cambiaron nada, no dice nada. */
+export const describirCambios = ({ cambio, ajusto }: Cambios) =>
+  [cambio && `${cambio.quien} lo puso en lugar de ${enUnaFrase(cambio.enLugarDe)}`, ajusto && `${ajusto} ajustó la carga`].filter(Boolean).join('. ');
 
 /** Lo que trabajó, en corto: "4s x 8r x 60kg". Si varió entre series, de menor a mayor: "3s x 8-12r x 110-130kg". Sin peso, "3s x 12r". */
 export function abreviarHechas(series: { reps: number; peso: number | null }[]): string {
@@ -68,7 +87,7 @@ export function contarDias(vino: number, meta: number | null): string {
   return vino === 1 ? '1 día' : `${vino} días`;
 }
 
-const enKilos = (peso: number | null) => (peso === null ? 'sin peso' : `${peso.toLocaleString('es-AR')} kg`);
+export const enKilos = (peso: number | null) => (peso === null ? 'sin peso' : `${peso.toLocaleString('es-AR')} kg`);
 
 /** "4 series de 8 a 10 repeticiones", o "3 series: 12, 10 y 8 repeticiones" si son distintas entre sí. */
 export function describirSeries(series: Repeticiones[]): string {

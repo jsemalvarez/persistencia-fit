@@ -1,6 +1,6 @@
 import { type CSSProperties, useId } from 'react';
 import { numero } from '@/comun/campos';
-import estilos from './page.module.css';
+import estilos from './Contador.module.css';
 
 type Props = {
   rotulo: string;

@@ -1,3 +1,18 @@
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.pantalla > main {
+  flex: 1;
+}
+
+/* El menú de abajo se pega al borde de la pantalla, así que esta caja no puede contar como caja. */
+.abajo {
+  display: contents;
+}
+
 .barra,
 .contenido {
   /* El contenido va al centro; la línea de la barra sigue hasta los bordes de la pantalla. */
@@ -29,19 +44,18 @@
   max-width: 60%;
 }
 
-/* En un celular va en su propio renglón. La línea de la sección encendida cae sobre la de la barra. */
+/* En un celular está abajo. */
 .menu {
-  display: flex;
-  flex-basis: 100%;
-  order: 1;
+  display: none;
   gap: 24px;
-  margin-bottom: -9px;
 }
 
+/* La línea de la sección encendida cae sobre la de la barra. */
 .menu a {
   display: flex;
   align-items: center;
-  min-height: 46px;
+  min-height: 64px;
+  padding-top: 3px;
   border-bottom: 3px solid transparent;
   color: var(--texto-suave);
   font-size: 17px;
@@ -59,6 +73,10 @@
 }
 
 @media (min-width: 620px) {
+  .abajo {
+    display: none;
+  }
+
   .barra {
     flex-wrap: nowrap;
   }
@@ -68,14 +86,9 @@
   }
 
   .menu {
+    display: flex;
     flex: none;
-    order: 0;
     margin: -8px auto -9px 20px;
-  }
-
-  .menu a {
-    min-height: 64px;
-    padding-top: 3px;
   }
 }
 

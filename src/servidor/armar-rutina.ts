@@ -31,15 +31,7 @@ export function rutinaCargada(gimnasio: Gimnasio, socioId: string): Promise<Ruti
          select json_agg(json_build_object('nombre', d.nombre, 'ejercicios', coalesce((
            select json_agg(json_build_object(
              'id', e.id, 'nombre', e.nombre, 'principal', e.musculo_principal, 'secundarios', e.musculos_secundarios,
-             'descanso', p.descanso_sugerido_seg, 'nota', p.notas, 'series', (
-               select json_agg(json_build_object(
-                 'min', coalesce(s.reps_min, p.reps_min),
-                 'max', coalesce(s.reps_max, p.reps_max),
-                 'peso', coalesce(s.peso_sugerido_kg, p.peso_sugerido_kg)
-               ) order by n.numero)
-               from generate_series(1, p.series_objetivo) as n (numero)
-               left join rutina_series s on s.rutina_ejercicio_id = p.id and s.numero = n.numero
-             )
+             'descanso', p.descanso_sugerido_seg, 'nota', p.notas, 'series', series_planificadas(p)
            ) order by p.orden)
            from rutina_ejercicios p join ejercicios e on e.id = p.ejercicio_id
            where p.rutina_dia_id = d.id

@@ -46,9 +46,9 @@ export const conEquipo = <C>(atender: (pedido: Request, quien: { gimnasio: Gimna
   );
 
 /** Para lo que hace un socio con lo suyo. */
-export const conSocio = (atender: (pedido: Request, quien: { gimnasio: Gimnasio; socio: Persona }) => Promise<Response>) =>
-  conPersona(async (pedido, { gimnasio, persona }) =>
-    persona.rol === 'socio' ? atender(pedido, { gimnasio, socio: persona }) : responder({ error: 'permiso' }, 403),
+export const conSocio = <C>(atender: (pedido: Request, quien: { gimnasio: Gimnasio; socio: Persona }, contexto: C) => Promise<Response>) =>
+  conPersona<C>(async (pedido, { gimnasio, persona }, contexto) =>
+    persona.rol === 'socio' ? atender(pedido, { gimnasio, socio: persona }, contexto) : responder({ error: 'permiso' }, 403),
   );
 
 /** Para lo que puede hacer solo un admin del gimnasio. */

@@ -1,0 +1,116 @@
+/* La lista se acomoda al ancho que le toca: con una ficha al lado, en una tablet tiene el de un celular. */
+.lista {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.alLado {
+  min-width: 0;
+}
+
+/* En un celular la ficha tapa la lista. */
+@media (max-width: 759px) {
+  .sala[data-ficha] .lista {
+    display: none;
+  }
+
+  .alLado {
+    margin-top: -14px;
+  }
+}
+
+@media (min-width: 760px) {
+  .sala[data-ficha] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 36px;
+    align-items: start;
+  }
+
+  /* Si la lista es larga, la ficha sigue a la vista. */
+  .alLado {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+/* Va por encima, sobre el menú: si empujara la lista, se movería justo cuando el instructor va a tocar a alguien. */
+.aviso {
+  position: fixed;
+  right: var(--margen);
+  bottom: calc(78px + max(10px, env(safe-area-inset-bottom)));
+  left: var(--margen);
+  max-width: 430px;
+  margin-inline: auto;
+  padding: 0 14px 12px;
+  border: 1px solid var(--contraste);
+  background: var(--panel);
+  pointer-events: none;
+}
+
+/* Lugar de más abajo de todo, para que al deslizar no tape al último. */
+.sala:has(> .aviso) {
+  padding-bottom: 60px;
+}
+
+@media (min-width: 620px) {
+  .aviso {
+    bottom: 20px;
+  }
+}
+
+.nadie {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: 16px;
+  padding-bottom: 26px;
+}
+
+/* El suelo llega a los bordes de la pantalla, aunque el contenido tenga margen. */
+.piso {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  height: 90px;
+  overflow: hidden;
+  transform: translateX(-50%);
+}
+
+.sala[data-ficha] .piso {
+  width: 100%;
+}
+
+.nadie p {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 216px;
+  aspect-ratio: 1;
+  padding: 0 44px;
+  border-radius: 50%;
+  background: var(--fondo);
+  font-family: var(--fuente-titulo);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.nadie svg {
+  position: absolute;
+  inset: 0;
+}
+
+.porArmar {
+  margin-top: 28px;
+}
+
+.porArmar > h2 {
+  font-size: 22px;
+}
+
+.porArmar ul {
+  margin-top: 12px;
+}

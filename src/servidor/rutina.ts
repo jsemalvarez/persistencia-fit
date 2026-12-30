@@ -63,8 +63,9 @@ export function rutinaDelSocio(gimnasio: Gimnasio, socioId: string): Promise<Rut
     );
     if (dias.length === 0) return null;
 
+    // Si está entrenando, ese día va como quedó hoy: el instructor puede haberle cambiado algo.
     const { rows: planificados } = await db.query<Planificado>(
-      `select p.rutina_dia_id as dia, e.id, e.nombre, e.movimiento, p.notas as nota,
+      `select d.id as dia, e.id, e.nombre, e.movimiento, p.notas as nota,
          e.musculo_principal as principal, e.musculos_secundarios as secundarios,
          (
            select json_agg(json_build_object(
@@ -74,10 +75,13 @@ export function rutinaDelSocio(gimnasio: Gimnasio, socioId: string): Promise<Rut
            from generate_series(1, p.series_objetivo) as n (numero)
            left join rutina_series s on s.rutina_ejercicio_id = p.id and s.numero = n.numero
          ) as series
-       from rutina_ejercicios p join ejercicios e on e.id = p.ejercicio_id
-       where p.rutina_dia_id = any($1)
+       from rutina_dias d
+       left join sesiones a on a.id = $2 and a.rutina_dia_id = d.id
+       join rutina_ejercicios p on p.rutina_dia_id = coalesce(a.plan_id, d.id)
+       join ejercicios e on e.id = p.ejercicio_id
+       where d.id = any($1)
        order by p.orden`,
-      [dias.map(({ id }) => id)],
+      [dias.map(({ id }) => id), sesion],
     );
     // Acá cuenta cualquier entrenamiento, también una sesión libre.
     const { rows: [hoy] } = await db.query<{ hoy: number; loDeHoy: string | null }>(

@@ -28,11 +28,11 @@ async function exigirPersona() {
   return { gimnasio, persona };
 }
 
-/** Para las pantallas del socio, que incluyen la primera de la app: a los demás los manda a la suya. */
+/** Para las pantallas del socio, que incluyen la primera de la app: a los demás los manda a la suya. El instructor arranca en la sala. */
 export async function exigirSocio() {
   if (await enLaPlataforma()) redirect('/gimnasios');
   const { gimnasio, persona } = await exigirPersona();
-  if (persona.rol !== 'socio') redirect('/socios');
+  if (persona.rol !== 'socio') redirect(persona.rol === 'instructor' ? '/sala' : '/socios');
   return { gimnasio, socio: persona };
 }
 

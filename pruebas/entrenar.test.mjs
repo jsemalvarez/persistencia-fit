@@ -52,7 +52,11 @@ const descansando = async (enCual = press) => {
   assert.deepEqual([enCurso.descanso.desde, enCurso.descanso.dura], [desde, cual.dura]);
   return { ...cual, lleva: redondear((ahora - desde) / 1000) };
 };
-const ver = (ejercicio, cual = socio) => ejercicioEnCurso(gimnasio, cual, ejercicio);
+/** De las que hizo, solo los números. */
+const ver = async (ejercicio, cual = socio) => {
+  const enCurso = await ejercicioEnCurso(gimnasio, cual, ejercicio);
+  return enCurso && { ...enCurso, hechas: enCurso.hechas.map(({ reps, peso }) => ({ reps, peso })) };
+};
 const empezar = (dia = empuje, cual = socio) => empezarEntrenamiento(gimnasio, cual, dia);
 const hacer = (ejercicio, numero, reps = 8, peso = 60, cual = socio) => guardarSerie(gimnasio, cual, { ejercicio, numero, serie: { reps, peso } });
 const pasar = (ejercicio, cual = socio) => pasarAEjercicio(gimnasio, cual, ejercicio);
@@ -72,7 +76,9 @@ test('"Empezar" abre el primer ejercicio, con lo que puso el instructor y sin na
   assert.equal(await ver(press), null); // todavía no empezó
   const { id: sesion } = await empezar();
   assert.deepEqual(await enCurso(), { dia: 0, hechas: [0, 0], sigue: 0 });
-  assert.deepEqual(await ver(press), {
+  const { version, ...ejercicio } = await ver(press);
+  assert.match(version, /^\w{32}$/);
+  assert.deepEqual(ejercicio, {
     sesion,
     id: press,
     nombre: `Para entrenar ${numero - 1}`,
@@ -85,6 +91,9 @@ test('"Empezar" abre el primer ejercicio, con lo que puso el instructor y sin na
     mejor: null,
     otro: remo,
     descanso: null,
+    cambio: null, // nadie le cambió nada
+    ajusto: null,
+    reemplazo: null,
   });
 });
 
@@ -372,6 +381,7 @@ test('en una pirámide, cada serie propone la suya', () => {
   const dos = [{ reps: 12, peso: 110 }, { reps: 10, peso: 120 }];
   assert.deepEqual(proponerSerie(piramide, dos, []), { reps: 8, peso: 120 }); // sin peso en el plan, el de la anterior
   assert.deepEqual(proponerSerie(piramide, dos, [...dos, { reps: 8, peso: 130 }]), { reps: 8, peso: 130 }); // o el de la última vez
+  assert.deepEqual(proponerSerie([...piramide.slice(0, 2), piramide[1]], [dos[0], { reps: 10, peso: 115 }], []), { reps: 10, peso: 115 }); // igual que la anterior: sigue con el que usó
 });
 
 test('si el instructor no puso peso, propone el de la última vez', () => {
@@ -391,8 +401,9 @@ test('lee lo que se escribe, con coma o con punto, y cero kilos es sin peso', ()
 
 test('lo que hizo se lee corto, y junta las series que siguen con el mismo peso', () => {
   const hechas = (...series) => series.map(([peso, reps]) => ({ peso, reps }));
-  assert.equal(describirHechas(hechas([60, 10], [60, 9], [60, 8])), '60 kg × 10, 9, 8');
-  assert.equal(describirHechas(hechas([60, 10], [60, 9], [57.5, 8], [null, 12])), '60 kg × 10, 9 · 57,5 kg × 8 · sin peso × 12');
+  const describir = (...series) => describirHechas(hechas(...series)).replaceAll('\u00a0', '_'); // los espacios que no cortan el renglón
+  assert.equal(describir([60, 10], [60, 9], [60, 8]), '60_kg_×_10, 9, 8');
+  assert.equal(describir([60, 10], [60, 9], [57.5, 8], [null, 12]), '60_kg_×_10, 9 · 57,5_kg_×_8 · sin_peso_×_12');
   assert.equal(describirHechas(hechas([null, 12], [null, 10])), '12, 10 repeticiones');
   assert.equal(describirHechas(hechas([null, 1])), '1 repetición');
   assert.equal(describirRepeticiones({ min: 8, max: 10 }), 'De 8 a 10 repeticiones');

@@ -1,0 +1,200 @@
+.gente ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gente h2 {
+  font-size: 20px;
+}
+
+.gente h3 {
+  margin: 0;
+  font-family: var(--fuente-texto);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.gente li {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+
+.gente p {
+  color: var(--texto-suave);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.gente a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gente a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.gente a:focus-visible {
+  outline: none;
+}
+
+.gente a:focus-visible::after {
+  outline: 2px solid var(--luz);
+  outline-offset: -2px;
+}
+
+.gente li:active {
+  background: color-mix(in srgb, var(--luz) 9%, transparent);
+}
+
+.gente li[data-elegida] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--luz) 16%, transparent), transparent);
+}
+
+/* Con quién conviene hablar: aparte y con una luz al costado, para que se vea primero. */
+.teNecesitan {
+  margin-top: 20px;
+  padding: 14px 0 6px;
+  border: 1px solid color-mix(in srgb, var(--luz) 47%, transparent);
+  background: var(--panel);
+}
+
+.teNecesitan h2 {
+  margin-bottom: 6px;
+  padding: 0 14px;
+}
+
+.teNecesitan li {
+  grid-template-columns: 4px minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 1px 12px;
+  min-height: 64px;
+  padding: 8px 14px;
+}
+
+.teNecesitan li::before {
+  grid-row: span 2;
+  align-self: stretch;
+  margin: 2px 0;
+  background: var(--luz);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--luz) 53%, transparent);
+  content: '';
+}
+
+.teNecesitan p {
+  grid-area: 2 / 2;
+}
+
+.teNecesitan svg {
+  grid-area: 1 / 3 / span 2;
+}
+
+.entrenando {
+  margin-top: 20px;
+}
+
+.teNecesitan + .entrenando {
+  margin-top: 26px;
+}
+
+/* No se usa el color que eligió cada socio: acá dice en qué está. El verde quedó afuera porque hay quien lo confunde con el azul. */
+.entrenando li {
+  --estado: var(--texto-apagado);
+
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  gap: 1px 14px;
+  min-height: 72px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--luz) 20%, transparent);
+}
+
+.entrenando [data-estado='serie'] {
+  --estado: #fff;
+}
+.entrenando [data-estado='descansa'] {
+  --estado: var(--luz);
+}
+.entrenando [data-estado='pasado'] {
+  --estado: var(--contraste);
+}
+
+.entrenando li[data-elegida] {
+  margin-left: -12px;
+  padding-left: 12px;
+  box-shadow: inset 3px 0 var(--luz);
+}
+
+.entrenando svg {
+  grid-row: span 2;
+  width: 46px;
+  color: var(--estado);
+}
+
+.entrenando h3 {
+  align-self: end;
+}
+
+.entrenando p {
+  grid-area: 2 / 2;
+  align-self: start;
+}
+
+/* Lo largo ("Última serie hace 12 min") va en dos renglones, para dejarle lugar al nombre. */
+.entrenando strong {
+  grid-area: 1 / 3 / span 2;
+  max-width: 7.2em;
+  color: var(--estado);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: right;
+  text-wrap: balance;
+}
+
+/* En una tablet el ejercicio va en su propia columna, y se lee de más lejos. */
+@container (min-width: 560px) {
+  .gente h3 {
+    font-size: 20px;
+  }
+
+  .gente p {
+    font-size: 18px;
+  }
+
+  .teNecesitan ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+
+  .entrenando li {
+    grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) 9em;
+    gap: 0 20px;
+    min-height: 84px;
+  }
+
+  .entrenando svg {
+    grid-row: auto;
+    width: 58px;
+  }
+
+  .entrenando h3 {
+    align-self: center;
+  }
+
+  .entrenando p {
+    grid-area: 1 / 3;
+    align-self: center;
+  }
+
+  .entrenando strong {
+    grid-area: 1 / 4;
+    max-width: none;
+    font-size: 18px;
+  }
+}

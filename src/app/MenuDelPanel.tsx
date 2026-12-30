@@ -2,17 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { estaEn, type Seccion } from './MenuDeAbajo';
 import estilos from './Panel.module.css';
 
-export type Seccion = { nombre: string; ruta: string };
-
-/** Las secciones del panel, en la barra. Al crear o editar algo sigue marcada la suya. */
+/** Las secciones del panel, en la barra. En un celular no entra: ahí va el menú de abajo. */
 export function MenuDelPanel({ secciones }: { secciones: Seccion[] }) {
   const rutaActual = usePathname();
   return (
     <nav aria-label="Secciones" className={estilos.menu}>
       {secciones.map(({ nombre, ruta }) => (
-        <Link key={ruta} href={ruta} aria-current={ruta === rutaActual ? 'page' : rutaActual.startsWith(`${ruta}/`) ? 'true' : undefined}>
+        <Link key={ruta} href={ruta} aria-current={estaEn(ruta, rutaActual)}>
           {nombre}
         </Link>
       ))}

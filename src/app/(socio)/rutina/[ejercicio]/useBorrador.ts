@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from 'react';
-
-/** El peso y las repeticiones, como están escritos en los campos. */
-export type Escrito = { peso: string; reps: string };
+import type { Escrito } from '@/app/PesoYReps';
 
 // Lo que corrigió de la serie que todavía no marcó. Queda en el celular: si se cierra la app mientras descansa, no lo pone de nuevo.
 // Hay uno solo, el de la última serie que tocó.
@@ -34,13 +32,11 @@ const mirar = (avisar: () => void) => {
   return () => pantallas.delete(avisar);
 };
 
-/** Lo que hay escrito para esa serie: lo que corrigió, o lo propuesto si no tocó nada. Otra serie, o la misma otro día, no lo ve. */
-export function useBorrador(sesion: string, ejercicio: string, numero: number, propuesto: Escrito) {
-  const deCual = (numero: number) => [sesion, ejercicio, numero].join(' ');
+/** Lo que hay escrito en la pantalla de una serie: lo que corrigió, o lo propuesto si no tocó nada. */
+export function useBorrador(serie: string, propuesto: Escrito) {
   const [cual, peso, reps] = partes(useSyncExternalStore(mirar, leer, () => null));
-  const escrito = cual === deCual(numero) ? { peso, reps } : propuesto;
-  const escribir = (nuevo: Escrito, enCual = numero) => guardar(JSON.stringify([deCual(enCual), nuevo.peso, nuevo.reps]));
-  return [escrito, escribir] as const;
+  const escribir = (nuevo: Escrito, enCual = serie) => guardar(JSON.stringify([enCual, nuevo.peso, nuevo.reps]));
+  return [cual === serie ? { peso, reps } : propuesto, escribir] as const;
 }
 
 /** Lo guardado podría ser de una versión vieja de la app, o estar roto. */

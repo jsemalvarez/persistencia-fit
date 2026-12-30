@@ -16,9 +16,15 @@ const { POST: sumarEjercicio } = await import('@/app/api/ejercicios/route');
 const { PUT: corregirEjercicio } = await import('@/app/api/ejercicios/[id]/route');
 const { POST: empezar } = await import('@/app/api/entrenamiento/route');
 const { POST: hacerSerie, DELETE: deshacerSerie } = await import('@/app/api/entrenamiento/series/route');
+const { GET: novedades } = await import('@/app/api/entrenamiento/[ejercicio]/route');
 const { POST: descansar } = await import('@/app/api/entrenamiento/descanso/route');
 const { POST: pasar } = await import('@/app/api/entrenamiento/pasar/route');
 const { POST: terminar } = await import('@/app/api/entrenamiento/terminar/route');
+const { GET: sala } = await import('@/app/api/sala/route');
+const { POST: hablamos } = await import('@/app/api/sala/hablamos/route');
+const { PUT: corregirSerie } = await import('@/app/api/sala/series/[id]/route');
+const { PUT: ajustarCarga } = await import('@/app/api/sala/carga/route');
+const { GET: reemplazos, PUT: cambiarEjercicio } = await import('@/app/api/sala/ejercicio/route');
 const { POST: sumar } = await import('@/app/api/equipo/route');
 const { PUT: editarEquipo } = await import('@/app/api/equipo/[id]/route');
 const { resumir } = await import('@/servidor/autenticacion');
@@ -49,12 +55,12 @@ const agregarStaff = (rol = 'admin', donde = gimnasio) =>
 const agregarSocio = (datos = {}, donde = gimnasio) =>
   agregar('socios', { gimnasio_id: donde.id, nombre: 'Carla', apellido: 'Socia', email: carla, color: 'verde', fecha_alta: '2026-01-01', ...datos });
 
-async function llamar(ruta, { datos, cookie, lugar = gimnasio.nombre, id } = {}) {
+async function llamar(ruta, { datos, cookie, lugar = gimnasio.nombre, id, busca = '' } = {}) {
   const host = `${lugar}.localhost:3100`;
   const headers = new Headers({ host, 'x-forwarded-for': dominio });
   if (cookie) headers.set('cookie', cookie);
-  const pedido = new Request(`http://${host}/`, datos ? { method: 'POST', headers, body: JSON.stringify(datos) } : { headers });
-  const respuesta = await ruta(pedido, { params: Promise.resolve({ id }) });
+  const pedido = new Request(`http://${host}/${busca}`, datos ? { method: 'POST', headers, body: JSON.stringify(datos) } : { headers });
+  const respuesta = await ruta(pedido, { params: Promise.resolve({ id, ejercicio: id }) });
   return { estado: respuesta.status, datos: await respuesta.json(), cookie: respuesta.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ') };
 }
 
@@ -451,4 +457,90 @@ test('sin entrar no se entrena, y el equipo del gimnasio tampoco', async () => {
     assert.equal((await llamar(ruta, { datos, cookie, lugar: 'admin' })).estado, 404);
   }
   assert.equal((await db.query('select 1 from sesiones where socio_id = $1', [id])).rowCount, 0);
+});
+
+const alertaDe = async (id, cookie) => (await llamar(sala, { cookie })).datos.gente.find((persona) => persona.id === id).alerta;
+
+test('la sala la ve todo el equipo, y nadie más', async () => {
+  const { id, dia, ejercicio } = await paraEntrenar();
+  const comoSocio = await ingresar();
+  assert.equal((await llamar(empezar, { datos: { dia }, cookie: comoSocio })).estado, 201);
+  assert.equal((await llamar(hacerSerie, { datos: { ejercicio, numero: 1, reps: 8, peso: 40 }, cookie: comoSocio })).estado, 201);
+  assert.deepEqual([(await llamar(sala)).estado, (await llamar(sala, { cookie: comoSocio })).datos], [401, { error: 'permiso' }]);
+  carla = `nora${numero}@${dominio}`; // ahora entra quien le cargó la rutina
+  const cookie = await ingresar();
+  for (const rol of ['instructor', 'admin']) {
+    await db.query('update staff set rol = $2 where email = $1', [carla, rol]);
+    const { estado, datos } = await llamar(sala, { cookie });
+    const { nombre, hechas } = datos.gente.find((persona) => persona.id === id);
+    assert.deepEqual([estado, nombre, hechas, datos.ficha], [200, 'Carla', 1, null]);
+    const { ficha } = (await llamar(sala, { cookie, busca: `?socio=${id}` })).datos; // tocó a Carla
+    const [{ id: serie, ...marcada }] = ficha.hechas;
+    assert.deepEqual([ficha.socio, ficha.hechas.length, marcada], [id, 1, { reps: 8, peso: 40, corrigio: null }]);
+    const corregida = async (datos, quien = cookie, cual = serie) => {
+      const { estado, datos: respuesta } = await llamar(corregirSerie, { datos, cookie: quien, id: cual });
+      return [estado, respuesta.error];
+    };
+    assert.deepEqual(await corregida({ reps: 6, peso: '42,5' }, comoSocio), [403, 'permiso']);
+    assert.deepEqual(await corregida({ reps: 6, peso: '42,5' }, ''), [401, 'sesion']);
+    assert.deepEqual(await corregida({ reps: 0, peso: 40 }), [400, 'datos']);
+    assert.deepEqual(await corregida({ reps: 6, peso: 40 }, cookie, id), [404, 'no_existe']); // el id es de otra cosa
+    assert.deepEqual(await corregida({ reps: 6, peso: '42,5' }), [200, undefined]);
+    const { hechas: despues } = (await llamar(sala, { cookie, busca: `?socio=${id}` })).datos.ficha;
+    assert.deepEqual(despues, [{ id: serie, reps: 6, peso: 42.5, corrigio: 'Diego' }]);
+    await db.query('update series set reps = 8, peso_kg = 40, corregida_en = null, corregida_por = null where id = $1', [serie]); // para el rol que sigue
+    await db.query('update sesiones set hablado_en = null, hablado_por = null where socio_id = $1', [id]);
+    assert.equal((await llamar(hablamos, { datos: { socio: id }, cookie: comoSocio })).estado, 403);
+    assert.equal((await llamar(hablamos, { datos: {}, cookie })).estado, 200); // sin decir con quién, no pasa nada
+    assert.deepEqual(await alertaDe(id, cookie), { dias: null, hablo: null });
+    assert.equal((await llamar(hablamos, { datos: { socio: id }, cookie })).estado, 200);
+    assert.deepEqual(await alertaDe(id, cookie), { dias: null, hablo: 'Diego' });
+  }
+  assert.equal((await llamar(sala, { cookie, lugar: otro.nombre })).estado, 401);
+  assert.equal((await llamar(sala, { cookie, lugar: 'admin' })).estado, 404);
+});
+
+test('el equipo le cambia la carga o el ejercicio desde la API, y el socio se entera', async () => {
+  const { id, dia, ejercicio } = await paraEntrenar();
+  const comoSocio = await ingresar();
+  const version = async (cual = ejercicio) => (await llamar(novedades, { id: cual, cookie: comoSocio })).datos.version;
+  assert.equal(await version(), null); // todavía no entrena
+  await llamar(empezar, { datos: { dia }, cookie: comoSocio });
+  const antes = await version();
+  assert.match(antes, /^\w{32}$/);
+
+  carla = `nora${numero}@${dominio}`; // ahora entra quien le cargó la rutina
+  const cookie = await ingresar();
+  assert.equal((await llamar(novedades, { id: ejercicio, cookie })).estado, 403);
+  const { sesion } = (await llamar(sala, { cookie, busca: `?socio=${id}` })).datos.ficha;
+  const cual = { sesion, ejercicio };
+  const probar = async (ruta, datos, quien = cookie) => {
+    const { estado, datos: respuesta } = await llamar(ruta, { datos, cookie: quien });
+    return [estado, respuesta.error];
+  };
+
+  const carga = { ...cual, numero: 1, peso: '42,5', siempre: false };
+  for (const [quien, espera] of [['', [401, 'sesion']], [comoSocio, [403, 'permiso']]]) assert.deepEqual(await probar(ajustarCarga, carga, quien), espera);
+  for (const mal of [{ peso: 0 }, { peso: 'mucho' }, { peso: 1500 }, { numero: 0 }, { numero: 'uno' }]) assert.deepEqual(await probar(ajustarCarga, { ...carga, ...mal }), [400, 'datos']);
+  assert.deepEqual(await probar(ajustarCarga, { ...carga, sesion: 7 }), [404, 'no_existe']);
+  assert.equal(await version(), antes);
+  assert.deepEqual(await probar(ajustarCarga, carga), [200, undefined]);
+  assert.notEqual(await version(), antes);
+  const enSuRutina = async () => (await rutinaCargada(gimnasio, id)).dias[0].ejercicios[0];
+  assert.notEqual((await enSuRutina()).series[0].peso, 42.5);
+  assert.deepEqual(await probar(ajustarCarga, { ...carga, siempre: 'false' }), [200, undefined]); // solo true es para siempre
+  assert.notEqual((await enSuRutina()).series[0].peso, 42.5);
+  assert.deepEqual(await probar(ajustarCarga, { ...carga, siempre: true }), [200, undefined]);
+  assert.equal((await enSuRutina()).series[0].peso, 42.5);
+
+  const busca = `?${new URLSearchParams(cual)}`;
+  for (const [quien, estado] of [['', 401], [comoSocio, 403]]) assert.equal((await llamar(reemplazos, { busca, cookie: quien })).estado, estado);
+  assert.equal((await llamar(reemplazos, { cookie })).estado, 404);
+  const { ejercicios: [{ id: nuevo }] } = (await llamar(reemplazos, { busca, cookie })).datos;
+  for (const [quien, espera] of [['', [401, 'sesion']], [comoSocio, [403, 'permiso']]]) assert.deepEqual(await probar(cambiarEjercicio, { ...cual, nuevo }, quien), espera);
+  assert.deepEqual(await probar(cambiarEjercicio, { ...cual, nuevo: ejercicio }), [409, 'ya_esta']);
+  for (const mal of [{ nuevo: 'nada' }, { nuevo: undefined }, { sesion: id }]) assert.deepEqual(await probar(cambiarEjercicio, { ...cual, nuevo, ...mal }), [404, 'no_existe']);
+  assert.deepEqual(await probar(cambiarEjercicio, { ...cual, nuevo }), [200, undefined]);
+  assert.equal(await version(), await version(nuevo)); // preguntó por el de antes y ya le contesta por el nuevo
+  assert.equal((await enSuRutina()).id, ejercicio);
 });

@@ -83,8 +83,8 @@ Todas llevan `id` y `gimnasio_id`, salvo `gimnasios`, `super_admins` y las de `u
 ### Rutinas
 - `ejercicios`: nombre, músculo principal, músculos secundarios, equipamiento, `movimiento` (qué dibujo en movimiento usa; vacío si no tiene). Los músculos salen de una lista fija (ver "Figura muscular").
 - `rutinas`: socio (vacío si es plantilla), `creada_por` (quién del equipo la cargó), vigencia, activa, `dias_por_semana`.
-- `rutina_dias`: orden (vacío si se sacó al corregir la rutina), nombre.
-- `rutina_ejercicios`: orden, `series_objetivo`, **`reps_min`**, **`reps_max`**, `peso_sugerido_kg`, `descanso_sugerido_seg`, notas.
+- `rutina_dias`: orden (vacío si se sacó al corregir la rutina, o si es la copia de un entrenamiento al que le cambiaron algo), nombre.
+- `rutina_ejercicios`: orden, `series_objetivo`, **`reps_min`**, **`reps_max`**, `peso_sugerido_kg`, `descanso_sugerido_seg`, notas. En esas copias, también a cuál reemplaza y quién lo cambió (`en_lugar_de`, `cambiado_por`), y quién ajustó la carga (`ajustado_por`).
 - **`rutina_series`**: ejercicio de la rutina, número, `reps_min`, `reps_max`, `peso_sugerido_kg`. Tiene filas solo si las series son distintas entre sí; en ese caso, el ejercicio de la rutina no lleva peso y sus repeticiones son el rango que las abarca.
 
 Ya están creadas. Faltan las plantillas y el equipamiento: se suman con las vistas del instructor. Las rutinas se cargan solo desde el panel: ver "Cargar una rutina".
@@ -103,7 +103,7 @@ Ya están creadas. Faltan las plantillas y el equipamiento: se suman con las vis
 - `sesiones`: socio, `rutina_dia_id` (vacío si es sesión libre), origen (`celular` | `kiosco` | `instructor`), inicio, fin, estado, **`esfuerzo`** (1 a 10, opcional).
 - `series`: sesión, ejercicio, **`rutina_ejercicio_id`** (vacío si no estaba planificada), número, `peso_kg`, `reps`, `duracion_seg`, `registrada_en`, `descanso_seg`, quién la cargó.
 
-Ya están creadas. De `sesiones` están el día de la rutina, el inicio, el fin y `ejercicio_id`, que dice en qué ejercicio está; de `series`, el ejercicio, el número, el peso, las repeticiones, la hora y `descanso_seg`, que se llena si avisó que ya estaba. Con el día y el ejercicio alcanza para saber qué estaba planificado. Las demás columnas se suman cuando algo las use.
+Ya están creadas. De `sesiones` están el día de la rutina, el inicio, el fin y `ejercicio_id`, que dice en qué ejercicio está, y quién del equipo le habló y cuándo (`hablado_por`, `hablado_en`), y `dia_de_hoy_id`, si el instructor le cambió algo solo por hoy; de `series`, el ejercicio, el número, el peso, las repeticiones, la hora, `descanso_seg`, que se llena si avisó que ya estaba, y quién del equipo la corrigió y cuándo (`corregida_por`, `corregida_en`). Con el día y el ejercicio alcanza para saber qué estaba planificado. Las demás columnas se suman cuando algo las use.
 - Un socio tiene un solo entrenamiento abierto a la vez.
 - [Supuesto] Si pasan cuatro horas sin actividad, se cierra solo. El fin es la hora de la última serie, también cuando lo cierra el socio.
 - [Supuesto] Si no hizo ninguna serie, no queda guardado: no cuenta como hecho ni cambia el día que le toca.
@@ -263,11 +263,13 @@ Del equipo:
 
 Del instructor:
 
-- Entra a la lista de socios, ve la página de cada uno y le carga la rutina. No puede crear socios ni cambiar sus datos, y Equipo para él no existe.
-- Por ahora no tiene menú, porque todo sale de esa lista. La sala, que va a ser su primera pantalla, viene después: ver "La sala del instructor".
+- Entra a la sala: ver "La sala del instructor". Desde Socios ve la página de cada uno y le carga la rutina. No puede crear socios ni cambiar sus datos, y Equipo para él no existe.
+- El menú tiene Sala y Socios. Rutinas y Perfil se suman cuando existan sus pantallas.
 
 De todo el panel:
 
+- En un celular, las secciones van en un menú abajo, igual al del socio. Desde 620 px de ancho van en la barra de arriba.
+- [Supuesto] El admin también ve la sala, como una sección más. Su primera pantalla sigue siendo Socios.
 - Solo el admin crea y edita socios y equipo, y solo en su gimnasio. Las rutinas las cargan el admin y el instructor. Lo controla la base, no solo la app.
 - Un socio no puede abrirlo: para él esa página no existe.
 - Si el correo de alguien del equipo pasa a otra persona, ese correo deja de abrir el panel.
@@ -452,14 +454,119 @@ El color dice en qué está cada uno, siempre con la palabra al lado: blanco "En
 
 Pasarse del descanso no pone a nadie en "Te necesitan": la app informa y el instructor decide.
 
-Detalles:
-- [Supuesto] Cada persona aparece una sola vez. Con "Ya hablamos" pasa a "Entrenando ahora", y la alerta sigue a la vista en su ficha.
-- [Supuesto] La lista mantiene el orden, para que nadie cambie de lugar justo cuando el instructor va a tocar.
-- [Supuesto] Al cambiar el ejercicio o la carga, elige si vale solo por hoy o si queda en la rutina del socio.
-- [Supuesto] La carga nueva vale para las series que faltan. Las hechas no se tocan. Con series distintas no alcanza una sola carga: ver pregunta 8.
-- [Supuesto] Al cambiar un ejercicio, la app ofrece otros con el mismo músculo principal. No recomienda según una lesión: eso lo decide el instructor.
-- [Supuesto] Una serie corregida guarda quién la corrigió.
-- Falta en las tablas: dónde guardar un cambio que vale solo por hoy. Se resuelve al armar las migraciones.
+Se hace en cinco pasos:
+
+| Paso | Qué suma | Estado |
+|---|---|---|
+| 1 | La lista en vivo, y las rutinas por armar cuando no hay nadie | Hecho |
+| 2 | La ficha de cada uno. En una tablet, la lista a la izquierda y la ficha a la derecha | Hecho |
+| 3 | Te necesitan: su primer día, o vuelve después de una semana o más | Hecho |
+| 4 | Corregir una serie, y que quede quién la corrigió | Hecho |
+| 5 | Ajustar la carga o cambiar el ejercicio, solo por hoy o también en su rutina | Hecho |
+
+Las observaciones, como una lesión, quedan para después: son datos de salud, y hay que definir quién las carga y verlo con el abogado.
+
+### Te necesitan
+
+Va arriba de la lista, y si no hay nadie no aparece. Cada persona está una sola vez: acá, o en "Entrenando ahora".
+
+| Dice | Cuándo |
+|---|---|
+| Primer día | Nunca había venido |
+| Vuelve después de 20 días | Pasaron siete días o más desde la última vez que vino |
+
+- En la ficha está el motivo, con "Ya hablamos". Al tocarlo la persona pasa a "Entrenando ahora", y el motivo queda en la ficha con quién le habló, así no van dos a lo mismo.
+- [Supuesto] Si dos lo tocan, queda el primero. No se puede deshacer.
+- "Ya hablamos" vale para ese entrenamiento. Si vuelve a faltar una semana, aparece de nuevo.
+- Los días van de fecha a fecha, con el reloj del gimnasio: el que vino un lunes y vuelve el lunes siguiente ya cuenta.
+- [Supuesto] Cuenta la última vez que vino, haya entrenado con la app o solo hecho el check-in. El check-in de hoy no cuenta.
+- [Supuesto] Cuando un gimnasio empiece a usar la app, todos van a figurar con "Primer día" la primera vez, aunque sean socios de hace años. Ver pregunta 16.
+- Cuando estén las ausencias avisadas, va a decir el motivo que dio, como "Avisó vacaciones".
+
+### La lista en vivo
+
+El socio no hace nada extra: la sala muestra lo que ya marca para entrenar.
+
+| Dice | Cuándo |
+|---|---|
+| En serie | Empezó, tocó "Ya estoy" o el instructor no le puso descanso |
+| Descansa 0:50 | Marcó una serie y corre el descanso |
+| Se pasó 0:37 | Se le terminó el descanso y no marcó nada |
+| Última serie hace 12 min, o Empezó hace 12 min | Pasaron diez minutos sin novedades. Puede haberse ido sin terminar |
+| Hizo todo | Marcó todas las series del día y le falta terminar |
+
+- "En serie" es una suposición: la app sabe cuándo termina una serie, no cuándo empieza la otra.
+- Aparece quien tocó "Empezar". El que entrena sin la app no figura: eso lo van a resolver el check-in y el kiosco.
+- Al terminar un ejercicio sigue ahí mientras descansa, y después pasa al primero que le falta.
+- La pantalla pregunta cada cinco segundos y los relojes corren solos en el medio. No suma servicios ni costo, y no ata a un proveedor. Si no está a la vista, no pregunta.
+- Si no llegan las novedades, deja la lista como estaba y avisa que puede no estar al día. El aviso flota abajo: si empujara la lista, el instructor podría tocar a otro.
+- El que se olvidó de terminar deja de verse a las cuatro horas, con la misma regla que cierra su entrenamiento (`sigue_en_pie()`). La sala solo mira: no cierra nada.
+- Las rutinas por armar son las de socios que no tienen ninguna, primero los que se anotaron último. Las que vencen no se pueden mostrar: las rutinas todavía no tienen fecha de fin.
+
+### La ficha
+
+Se abre al tocar a alguien de la lista, y se pone al día igual que ella:
+
+| Parte | Qué dice |
+|---|---|
+| Arriba | Quién es, qué día de su rutina hace y hace cuánto empezó |
+| Te necesita | Por qué conviene acercarse, si hay un motivo, con "Ya hablamos" o quién le habló |
+| El disco | Un tramo por serie, y en el medio en qué está: "Descansa 0:50", o "En serie 2 de 4" |
+| Hoy | Lo que hizo en cada serie, y si alguien corrigió alguna. Las que faltan van en punteado, con lo que le puso el instructor |
+| Última vez | Lo que hizo en ese ejercicio la última vez, en el día que haya sido |
+
+- Sigue a la persona: si pasa a otro ejercicio, la ficha también.
+- En un celular tapa la lista. Desde 760 px van las dos, y pasa de una persona a otra sin cerrar. La ficha queda a la vista al deslizar.
+- A quién mira va en la dirección (`/sala?socio=`): "atrás" vuelve a la lista, y al recargar sigue ahí.
+- Al volver, queda en la persona que estaba mirando.
+- Si termina mientras la miran, dice "Ya no está entrenando" y no se cierra de golpe.
+- Las series de hoy, la última vez y lo planificado salen de la misma consulta que usa el socio (`seriesDe()`), así los dos ven lo mismo.
+- [Supuesto] No muestra "Mejor carga", para no sumar datos. Al socio sí se la muestra.
+
+### Corregir una serie
+
+Al tocar una serie que ya hizo se abre una hoja con el peso y las repeticiones, con los mismos botones que usa el socio. Se corrige lo que cambió y se toca "Guardar".
+
+- Queda guardado quién la corrigió y cuándo (`corregida_por`, `corregida_en`). Si la corrigen dos veces, queda la última. No se guarda lo que decía antes.
+- [Supuesto] El socio también lo ve: en ese ejercicio dice "Diego corrigió la serie 2". Le llega solo, como los otros cambios.
+- Si a la que sigue le toca la misma carga, arranca con el peso corregido.
+- No cambia la hora en que la hizo: el descanso sigue corriendo igual.
+- Si guarda sin cambiar nada, no queda como corregida.
+- Si mientras tanto el socio deshizo la serie, avisa y no guarda. Si la volvió a marcar, es otra: la nueva no se toca.
+- Si el socio termina de entrenar mientras la corrigen, se guarda igual y cambia en su resumen.
+- Se corrigen las del ejercicio en el que está. Cuando pasa a otro, las de antes ya no se ven en la ficha: queda para cuando el instructor pueda ver el historial.
+
+### Ajustar la carga y cambiar el ejercicio
+
+Abajo de la ficha hay dos botones. Cada uno abre una hoja, y ahí se elige: "Guardar solo por hoy" o "Guardar en su rutina".
+
+| | Solo por hoy | En su rutina |
+|---|---|---|
+| Ajustar la carga | Las series que le faltan | Eso, y todas las series de la rutina |
+| Cambiar el ejercicio | El nuevo, en las series que le faltan | Eso, y el nuevo reemplaza al que tenía |
+
+Para los dos:
+- Lo que ya hizo no se toca, y queda en su resumen.
+- Queda quién lo cambió (`cambiado_por`, `ajustado_por`). Se lee en la ficha y en la pantalla del socio: "Diego ajustó la carga".
+- Al socio le llega solo, sin tocar nada: su pantalla pregunta cada diez segundos y cuando vuelve a mirar el celular. Si estaba por marcar la serie, ya la ve con la carga nueva.
+- Si ya hizo todas las series, para hoy no queda nada que cambiar: ofrece solo guardarlo en su rutina.
+- Si la persona sigue entrenando con la hoja abierta, se guarda en las que le falten. Si ya no se puede, avisa y no guarda.
+
+La carga:
+- [Supuesto] Si las series que faltan son distintas entre sí, como en una pirámide, cambia solo la de la que sigue. La hoja lo dice: "Sentadilla con barra, serie 3". Ver pregunta 8.
+- Tiene que ser de más de cero: en la rutina, sin peso quiere decir que lo elige el socio.
+- Si el socio venía usando otra que la planificada, la que sigue arranca con la nueva.
+
+El ejercicio:
+- [Supuesto] Ofrece los que más trabajan el mismo músculo y no están en ese día, por orden alfabético. No recomienda según una lesión: eso lo decide el instructor.
+- Primero va el que tenía, si ya se lo cambiaron. Al volver a ese, vuelve con su carga y su nota.
+- El nuevo toma las series, las repeticiones y el descanso del que reemplaza. El peso y la nota no: eran de otro ejercicio. Las primeras veces, el peso lo pone el socio o el instructor con "Ajustar la carga".
+- Si ya había hecho alguna serie, en la lista quedan los dos: el de antes, terminado, y el nuevo con las que faltan.
+
+Dónde se guarda:
+- La primera vez que le cambian algo, el entrenamiento pasa a tener una copia de su día (`sesiones.dia_de_hoy_id`), que usa solo él. Es un día de la misma rutina sin orden, así que en la rutina no se ve. Todo lo que muestra qué le toca hoy mira `plan_id`: esa copia o, si no hay, el día de la rutina.
+- Si después corrigen la rutina desde Socios, hoy sigue con la copia, y lo corregido vale desde la próxima.
+- Si cancela sin hacer ninguna serie, la copia se borra con el entrenamiento.
 
 ## Figura muscular
 
@@ -531,7 +638,7 @@ Reservas con créditos, lista de espera, tienda, facturación, datos de relojes,
 5. ¿Qué ve en Progreso un socio que todavía no entrenó?
 6. ¿El calendario de Progreso marca los días que hizo check-in o solo los que registró un entrenamiento? Hoy marca los entrenamientos.
 7. ¿Quién escribe las indicaciones generales de los ejercicios, y hacen falta fotos o videos además de la figura? Para hablarlo con un cliente.
-8. Cuando las series son distintas, ¿el instructor ajusta en la sala la carga de la serie que sigue o la de todas las que faltan?
+8. Cuando las series son distintas, ¿el instructor ajusta en la sala la carga de la serie que sigue o la de todas las que faltan? Hoy ajusta la de la que sigue.
 9. ¿Cómo entra un socio que no tiene correo, o que comparte uno con otro socio?
 10. La primera vez, ¿tiene que aceptar los términos y la política de privacidad antes de entrar? Para verlo con el abogado, junto con los datos de salud.
 11. En las tiendas, ¿va una sola app para todos los gimnasios o una por gimnasio con marca blanca? De eso depende cómo sabe la app de qué gimnasio es el socio. Para cuando lleguen las apps.
@@ -539,3 +646,4 @@ Reservas con créditos, lista de espera, tienda, facturación, datos de relojes,
 13. ¿Un socio puede tener dos planes a la vez, por ejemplo musculación y funcional? Hoy el Inicio muestra una sola cuota.
 14. Si paga unos días después del vencimiento, ¿la cuota nueva corre desde que pagó o conserva el día de siempre? Para ver antes de que recepción cargue cuotas.
 15. ¿Cómo cambia entre el panel y su rutina un admin o un instructor que también entrena en el gimnasio? Hoy entra siempre al panel.
+16. Cuando un gimnasio que ya funciona empiece a usar la app, ¿sus socios de siempre tienen que figurar con "Primer día"? Se podría evitar cargando la fecha en que se anotaron. Para ver antes del primer cliente.

@@ -1,0 +1,67 @@
+.contador {
+  container-type: inline-size;
+  text-align: center;
+}
+
+.contador label {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 15px;
+}
+
+/* La línea de abajo avisa que también se puede escribir. */
+.contador input {
+  width: 100%;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--luz) 45%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fuente-titulo);
+  font-size: min(54px, 100cqi / (var(--letras) * 0.62));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+.contador input:focus {
+  border-bottom: 2px solid var(--luz);
+  outline: none;
+}
+
+.contador [aria-invalid] {
+  border-color: var(--contraste);
+}
+
+.contador > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.contador button {
+  flex: 1;
+  height: 58px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--luz) 40%, transparent);
+  background: color-mix(in srgb, var(--luz) 8%, transparent);
+  color: var(--luz);
+  font-size: 30px;
+  line-height: 1;
+  touch-action: manipulation; /* tocar rápido no hace zoom */
+  user-select: none;
+}
+
+.contador button:active {
+  background: color-mix(in srgb, var(--luz) 22%, transparent);
+}
+
+.contador p {
+  margin-top: 6px;
+  color: var(--contraste);
+  font-size: 15px;
+  line-height: 1.3;
+}

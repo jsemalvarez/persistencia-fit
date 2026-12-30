@@ -1,0 +1,46 @@
+.alerta {
+  margin-top: 14px;
+}
+
+.alerta > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--luz) 47%, transparent);
+  background: var(--panel);
+}
+
+.alerta > div:first-child::before {
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  margin: 6px 0;
+  background: var(--luz);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--luz) 53%, transparent);
+  content: '';
+}
+
+.alerta > div:first-child p {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.alerta strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.alerta span {
+  color: var(--texto-suave);
+}
+
+.alerta button {
+  flex: none;
+  width: auto;
+  padding: 0 14px;
+  font-size: 16px;
+}

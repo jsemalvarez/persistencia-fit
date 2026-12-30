@@ -3,16 +3,17 @@ import { useState, useTransition } from 'react';
 import { AVISOS_DE_SIEMPRE, mandar } from '@/app/mandar';
 import type { DatosAviso } from '@/ui/Aviso';
 
+const CAMBIO = { titulo: 'Tu instructor cambió la rutina', texto: 'Ya la ves como quedó. Fijate y tocá de nuevo.' };
 const AVISOS: Record<string, DatosAviso> = {
   ...AVISOS_DE_SIEMPRE,
   cerrado: { titulo: 'Este entrenamiento ya se cerró', texto: 'Lo que hiciste quedó guardado. Volvé a tu rutina para empezar otro.' },
-  ejercicio: { titulo: 'Tu instructor cambió la rutina', texto: 'Volvé a la lista para ver cómo quedó.' },
-  no_existe: { titulo: 'Tu instructor cambió la rutina', texto: 'Ya la ves como quedó. Fijate y tocá de nuevo.' },
+  ejercicio: CAMBIO,
+  no_existe: CAMBIO,
   otra_serie: { titulo: 'Esa serie ya estaba marcada', texto: 'Volvé a la lista para ver por dónde vas.' },
 };
 
 /** La lista cambió, o se cerró su sesión y hay que mandarlo al ingreso. */
-const PONER_AL_DIA = ['no_existe', 'sesion'];
+const PONER_AL_DIA = ['ejercicio', 'no_existe', 'sesion'];
 
 /** Los pedidos de un entrenamiento. Mientras espera no se puede tocar de nuevo, y si algo sale mal lo explica. */
 export function usePedido() {

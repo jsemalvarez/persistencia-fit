@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { CerrarSesion } from './CerrarSesion';
-import { MenuDelPanel, type Seccion } from './MenuDelPanel';
+import { MenuDeAbajo, type Seccion } from './MenuDeAbajo';
+import { MenuDelPanel } from './MenuDelPanel';
 import estilos from './Panel.module.css';
 import { RenovarSesion } from './RenovarSesion';
 
-/** El marco para administrar: el del gimnasio y el de la plataforma. Está pensado para la computadora, y también entra en un celular. */
+/** El marco para administrar: el del gimnasio y el de la plataforma. Las secciones van en la barra; en un celular, en un menú abajo, como en la app del socio. */
 export function Panel({ marca, secciones, children }: { marca: ReactNode; secciones?: Seccion[]; children: ReactNode }) {
   return (
-    <>
+    <div className={estilos.pantalla}>
       <RenovarSesion />
       <header className={estilos.barra}>
         {marca}
@@ -15,7 +16,12 @@ export function Panel({ marca, secciones, children }: { marca: ReactNode; seccio
         <CerrarSesion />
       </header>
       <main className={estilos.contenido}>{children}</main>
-    </>
+      {secciones && (
+        <div className={estilos.abajo}>
+          <MenuDeAbajo secciones={secciones} />
+        </div>
+      )}
+    </div>
   );
 }
 
