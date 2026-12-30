@@ -1,0 +1,128 @@
+.resumen {
+  display: flex;
+  flex-direction: column;
+  padding: calc(28px + env(safe-area-inset-top)) max(var(--margen), 50% - 195px) 0;
+}
+
+.resumen h1 {
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.semana {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end; /* si uno es largo se achica, y los rótulos quedan a la par */
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.numeros p {
+  container-type: inline-size;
+  color: var(--texto-suave);
+  font-size: 18px;
+}
+
+.numeros strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #fff;
+  font-family: var(--fuente-titulo);
+  font-size: min(72px, 100cqi / (var(--letras) * 0.66));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  text-shadow: 0 0 26px var(--luz);
+}
+
+.resumen h2 {
+  margin-top: 28px;
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.ejercicios {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ejercicios li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ejercicios li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ejercicios h3 {
+  margin: 0;
+  font-family: var(--fuente-texto);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ejercicios p {
+  margin-top: 2px;
+  color: var(--texto-suave);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+/* Se prenden de a uno, en el orden en que los hizo. */
+.dibujo {
+  flex: none;
+  width: 102px;
+  height: 72px;
+  border: 1px solid color-mix(in srgb, var(--luz) 25%, transparent);
+  background: var(--panel);
+  animation: prender 0.7s ease-out calc(0.15s + var(--turno) * 0.18s) both;
+}
+
+@keyframes prender {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dibujo {
+    animation: none;
+  }
+}
+
+/* En un celular angosto, para que "3s x 8-12r x 110-130kg" entre en un renglón. */
+@media (max-width: 359px) {
+  .dibujo {
+    width: 84px;
+    height: 60px;
+  }
+
+  .ejercicios p {
+    font-size: 16px;
+  }
+}
+
+/* El botón queda a mano aunque la lista sea larga. */
+.accion {
+  position: sticky;
+  bottom: 0;
+  margin: auto calc(-1 * var(--margen)) 0;
+  padding: 28px var(--margen) max(20px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--fondo) 28px);
+}

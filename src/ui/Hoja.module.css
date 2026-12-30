@@ -14,6 +14,11 @@
   animation: subir 0.22s ease-out;
 }
 
+/* En un celular es igual. En una tablet, entran dos columnas. */
+.ancha {
+  max-width: 860px;
+}
+
 .hoja::backdrop {
   background: rgb(3 7 11 / 85%);
 }

@@ -1,23 +1,59 @@
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { gimnasioDelPedido } from '@/servidor/gimnasio';
-import { socioDeLaSesion } from '@/servidor/ingreso';
+import { esDeLaPlataforma, gimnasioDelPedido } from '@/servidor/gimnasio';
+import { personaDeLaSesion } from '@/servidor/ingreso';
+import { PUERTA_DE_LA_PLATAFORMA, puertaDelGimnasio } from '@/servidor/puertas';
 
 // Lo piden el marco y la página: con cache() se busca una sola vez por pedido.
 
 export const gimnasioActual = cache(async () => gimnasioDelPedido(await headers()));
 
-export const socioActual = cache(async () => {
+/** Si es el panel del super admin, que no es de ningún gimnasio. */
+export const enLaPlataforma = async () => esDeLaPlataforma(await headers());
+
+/** Quien ya entró: alguien del equipo o un socio en la dirección de su gimnasio, o un super admin en la plataforma. */
+export const personaActual = cache(async () => {
+  if (await enLaPlataforma()) return personaDeLaSesion(PUERTA_DE_LA_PLATAFORMA, await headers());
   const gimnasio = await gimnasioActual();
-  return gimnasio && socioDeLaSesion(gimnasio, await headers());
+  return gimnasio && personaDeLaSesion(puertaDelGimnasio(gimnasio), await headers());
 });
 
-/** Para las pantallas del socio: si no entró, lo manda al ingreso. */
-export async function exigirSocio() {
+/** Quien entró a la app de un gimnasio. Si todavía no entró, lo manda al ingreso. */
+async function exigirPersona() {
   const gimnasio = await gimnasioActual();
   if (!gimnasio) notFound();
-  const socio = await socioActual();
-  if (!socio) redirect('/ingreso');
-  return { gimnasio, socio };
+  const persona = await personaActual();
+  if (!persona) redirect('/ingreso');
+  return { gimnasio, persona };
+}
+
+/** Para las pantallas del socio, que incluyen la primera de la app: a los demás los manda a la suya. */
+export async function exigirSocio() {
+  if (await enLaPlataforma()) redirect('/gimnasios');
+  const { gimnasio, persona } = await exigirPersona();
+  if (persona.rol !== 'socio') redirect('/socios');
+  return { gimnasio, socio: persona };
+}
+
+/** Para el panel del gimnasio, donde entra su equipo. Para un socio no existe. */
+export async function exigirEquipo() {
+  const { gimnasio, persona } = await exigirPersona();
+  if (persona.rol === 'socio') notFound();
+  return { gimnasio, persona, esAdmin: persona.rol === 'admin' };
+}
+
+/** Para las pantallas del panel que son solo del admin. Para los demás no existen. */
+export async function exigirAdmin() {
+  const { gimnasio, persona, esAdmin } = await exigirEquipo();
+  if (!esAdmin) notFound();
+  return { gimnasio, admin: persona };
+}
+
+/** Para las pantallas de la plataforma. En la dirección de un gimnasio no existen. */
+export async function exigirSuperAdmin() {
+  if (!(await enLaPlataforma())) notFound();
+  const superAdmin = await personaActual();
+  if (!superAdmin) redirect('/ingreso');
+  return superAdmin;
 }

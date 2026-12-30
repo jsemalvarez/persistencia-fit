@@ -144,7 +144,7 @@
   padding: 4px 0 4px 48px;
 }
 
-.ejercicios button {
+.ejercicios :is(button, a) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
@@ -157,14 +157,25 @@
   background: transparent;
   color: inherit;
   text-align: left;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.ejercicios button:active {
+.ejercicios :is(button, a):active {
   background: color-mix(in srgb, var(--luz) 9%, transparent);
 }
 
-.ejercicios svg {
+.ejercicios :is(button, a) > svg,
+.cuenta {
   grid-area: 1 / 2 / 3 / 3;
+}
+
+.cuenta {
+  color: var(--luz);
+  font-family: var(--fuente-titulo);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* La línea que une los ejercicios, de punto a punto */
@@ -198,21 +209,116 @@
   background: var(--fondo);
 }
 
-/* El día que ya hizo esta semana queda con la línea encendida. */
-.ejercicios[data-hecho] li {
+/* Lo que ya hizo queda con la línea encendida. */
+.ejercicios [data-listo] {
   color: var(--texto-suave);
 }
 
-.ejercicios[data-hecho] li::before {
+.ejercicios [data-encendido]::before,
+.ejercicios [data-sigue]::before {
   left: 10px;
   width: 4px;
   background: linear-gradient(90deg, var(--luz) 1px, #fff 1px 3px, var(--luz) 3px);
   box-shadow: 0 0 10px color-mix(in srgb, var(--luz) 45%, transparent);
 }
 
-.ejercicios[data-hecho] li::after {
+.ejercicios [data-listo]::after {
   border-color: var(--luz);
   background: var(--luz);
+}
+
+/* El que sigue: el desvío va en el medio, y la línea completa el resto, encendida arriba y apagada abajo. */
+.ejercicios li[data-sigue]::before {
+  top: 0;
+  bottom: calc(50% + 30px);
+}
+
+.ejercicios li[data-sigue]::after {
+  top: calc(50% + 30px);
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--luz) 30%, transparent);
+}
+
+.desvio {
+  position: absolute;
+  top: calc(50% - 30px);
+  left: 0;
+}
+
+.ejercicios [data-sigue] a {
+  border: 1px solid var(--luz);
+  background: color-mix(in srgb, var(--luz) 9%, transparent);
+  box-shadow:
+    0 0 20px color-mix(in srgb, var(--luz) 25%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--luz) 12%, transparent);
+}
+
+/* El botón queda a mano aunque la lista sea larga: se apoya sobre el menú de abajo. */
+.accion {
+  position: sticky;
+  bottom: calc(66px + max(10px, env(safe-area-inset-bottom)));
+  z-index: 1;
+  margin-inline: calc(-1 * var(--margen));
+  padding: 18px var(--margen) 14px;
+  background: linear-gradient(transparent, var(--fondo) 18px);
+}
+
+.accion > [role='alert'] {
+  margin: 0 0 12px;
+}
+
+.descanso {
+  padding-bottom: 8px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.descanso strong {
+  margin-left: 4px;
+  color: var(--luz);
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.descanso[data-contraste] strong {
+  color: var(--contraste);
+}
+
+.salida {
+  display: flex;
+  justify-content: center;
+}
+
+.salida button {
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.pregunta {
+  margin-top: 8px;
+  color: var(--texto-suave);
+  font-size: 18px;
+}
+
+.respuestas {
+  display: grid;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.seguir {
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 17px;
+  font-weight: 500;
 }
 
 .nombre {

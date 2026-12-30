@@ -1,41 +1,38 @@
 import { APIError } from 'better-auth/api';
 import type { PoolClient } from 'pg';
 import { autenticacion, INTENTOS_CODIGO, MINUTOS_CODIGO, resumir } from '@/servidor/autenticacion';
-import { base, enGimnasio } from '@/servidor/base';
+import { base } from '@/servidor/base';
 import { mandarCodigo } from '@/servidor/correo';
-import type { Gimnasio } from '@/servidor/gimnasio';
+import { enlazar, nombrePorCorreo, personaPorUsuario, type Puerta } from '@/servidor/puertas';
 
-export type Socio = { id: string; nombre: string; color: string };
 type Pedido = { espera: number } | { error: 'desconocido' | 'muchos' | 'envio' };
 
 const ESPERA = 60; // segundos entre un código y el siguiente
-const CODIGOS_POR_HORA = 5; // por socio
-// Por conexión. Es alto porque en el gimnasio todos salen por el mismo wifi.
-const CORREOS_DESCONOCIDOS_POR_HORA = 50;
+const CODIGOS_POR_HORA = 5; // por persona
 
-/** Le manda un código al socio. Si le mandó uno hace menos de un minuto, sigue valiendo ese. */
-export async function pedirCodigo(gimnasio: Gimnasio, correo: string, conexion: string): Promise<Pedido> {
-  const deLaConexion = resumir(`conexion ${gimnasio.id} ${conexion}`);
-  const delSocio = resumir(`codigo ${gimnasio.id} ${correo}`);
+/** Le manda un código a quien puede entrar por esa puerta. Si le mandó uno hace menos de un minuto, sigue valiendo ese. */
+export async function pedirCodigo(puerta: Puerta, correo: string, conexion: string): Promise<Pedido> {
+  const deLaConexion = resumir(`conexion ${puerta.id} ${conexion}`);
+  const deLaPersona = resumir(`codigo ${puerta.id} ${correo}`);
 
-  const permiso = await enGimnasio(gimnasio.id, async (db) => {
-    // Va antes de buscar el correo: si no, la respuesta igual diría quién es socio.
-    if ((await ultimaHora(db, deLaConexion)).cantidad >= CORREOS_DESCONOCIDOS_POR_HORA) return { error: 'muchos' as const };
-    if (!(await socioPorCorreo(db, correo))) {
+  const permiso = await puerta.trabajar(async (db) => {
+    // Va antes de buscar el correo: si no, la respuesta igual diría quién puede entrar.
+    if ((await ultimaHora(db, deLaConexion)).cantidad >= puerta.correosDesconocidosPorHora) return { error: 'muchos' as const };
+    if (!(await nombrePorCorreo(db, puerta, correo))) {
       await anotar(db, deLaConexion);
       return { error: 'desconocido' as const };
     }
-    await db.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [delSocio]); // dos toques seguidos, un solo correo
-    const { cantidad, hace } = await ultimaHora(db, delSocio);
+    await db.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [deLaPersona]); // dos toques seguidos, un solo correo
+    const { cantidad, hace } = await ultimaHora(db, deLaPersona);
     if (hace !== null && hace < ESPERA) return { espera: ESPERA - hace };
     if (cantidad >= CODIGOS_POR_HORA) return { error: 'muchos' as const };
-    return { intento: await anotar(db, delSocio) };
+    return { intento: await anotar(db, deLaPersona) };
   });
   if (!('intento' in permiso)) return permiso;
 
   try {
     const codigo = await autenticacion.api.createVerificationOTP({ body: { email: correo, type: 'sign-in' } });
-    await mandarCodigo({ para: correo, codigo, gimnasio: gimnasio.nombre, minutos: MINUTOS_CODIGO });
+    await mandarCodigo({ para: correo, codigo, firma: puerta.nombre, minutos: MINUTOS_CODIGO });
   } catch (error) {
     console.error('No se pudo mandar el código:', error);
     await base.query('delete from intentos where id = $1', [permiso.intento]); // para que pueda probar de nuevo ya
@@ -45,15 +42,15 @@ export async function pedirCodigo(gimnasio: Gimnasio, correo: string, conexion: 
 }
 
 /** Revisa el código. Si está bien, devuelve las cookies de la sesión nueva. */
-export async function entrar(gimnasio: Gimnasio, correo: string, codigo: string, cabeceras: Headers) {
-  const socio = await enGimnasio(gimnasio.id, (db) => socioPorCorreo(db, correo));
-  // Misma respuesta que con un código vencido, para no decir por acá quién es socio.
-  if (!socio) return { error: 'vencido' as const };
+export async function entrar(puerta: Puerta, correo: string, codigo: string, cabeceras: Headers) {
+  const nombre = await puerta.trabajar((db) => nombrePorCorreo(db, puerta, correo));
+  // Misma respuesta que con un código vencido, para no decir por acá quién puede entrar.
+  if (!nombre) return { error: 'vencido' as const };
 
   let sesion;
   try {
     sesion = await autenticacion.api.signInEmailOTP({
-      body: { email: correo, otp: codigo, name: `${socio.nombre} ${socio.apellido}` },
+      body: { email: correo, otp: codigo, name: nombre },
       headers: cabeceras,
       returnHeaders: true,
     });
@@ -62,40 +59,27 @@ export async function entrar(gimnasio: Gimnasio, correo: string, codigo: string,
     return { error: (await quedaCodigo(correo)) ? ('mal' as const) : ('vencido' as const) };
   }
 
-  // Manda el correo que tiene cargado el gimnasio: si se lo cambiaron de socio, el usuario pasa al nuevo.
-  const usuario = sesion.response.user.id;
-  await enGimnasio(gimnasio.id, async (db) => {
-    await db.query('update socios set usuario_id = null where usuario_id = $1 and id <> $2', [usuario, socio.id]);
-    await db.query('update socios set usuario_id = $1 where id = $2', [usuario, socio.id]);
-  });
+  await puerta.trabajar((db) => enlazar(db, puerta, correo, sesion.response.user.id));
   return { cookies: sesion.headers.getSetCookie() };
 }
 
-/** El socio que ya entró en este gimnasio, o null. No renueva la sesión. */
-export async function socioDeLaSesion(gimnasio: Gimnasio, cabeceras: Headers) {
+/** Quien ya entró por esta puerta, o null. No renueva la sesión. */
+export async function personaDeLaSesion(puerta: Puerta, cabeceras: Headers) {
   const sesion = await autenticacion.api.getSession({ headers: cabeceras, query: { disableRefresh: true } });
-  return sesion && socioPorUsuario(gimnasio, sesion.user.id);
+  return sesion && puerta.trabajar((db) => personaPorUsuario(db, puerta, sesion.user.id));
 }
 
 /** Lo mismo, pero corre el vencimiento de la sesión. Las cookies que devuelve hay que mandarlas en la respuesta. */
-export async function renovarSesion(gimnasio: Gimnasio, cabeceras: Headers) {
+export async function renovarSesion(puerta: Puerta, cabeceras: Headers) {
   const { headers, response } = await autenticacion.api.getSession({ headers: cabeceras, returnHeaders: true });
-  return { socio: response && (await socioPorUsuario(gimnasio, response.user.id)), cookies: headers.getSetCookie() };
+  const persona = response && (await puerta.trabajar((db) => personaPorUsuario(db, puerta, response.user.id)));
+  return { persona, cookies: headers.getSetCookie() };
 }
 
-function socioPorUsuario(gimnasio: Gimnasio, usuarioId: string) {
-  return enGimnasio(gimnasio.id, async (db) => {
-    const { rows } = await db.query<Socio>('select id, nombre, color from socios where usuario_id = $1', [usuarioId]);
-    return rows[0] ?? null;
-  });
-}
-
-async function socioPorCorreo(db: PoolClient, correo: string) {
-  const { rows } = await db.query<{ id: string; nombre: string; apellido: string }>(
-    'select id, nombre, apellido from socios where email = $1',
-    [correo],
-  );
-  return rows[0] ?? null;
+/** Corta la sesión en la base. Las cookies que devuelve la borran del navegador. */
+export async function cerrarSesion(cabeceras: Headers) {
+  const { headers } = await autenticacion.api.signOut({ headers: cabeceras, returnHeaders: true });
+  return headers.getSetCookie();
 }
 
 /** ¿Hay un código que todavía sirva? Better Auth lo guarda como "resumen:intentos usados". */

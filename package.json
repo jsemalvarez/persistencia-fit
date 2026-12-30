@@ -11,7 +11,9 @@
     "db:subir": "docker compose up -d --wait",
     "db:bajar": "docker compose stop",
     "db:migrar": "node --env-file=.env db/migrar.mjs",
+    "db:ejercicios": "node --env-file=.env db/ejercicios.mjs",
     "db:demo": "node --env-file=.env db/demo.mjs",
+    "db:super-admin": "node --env-file=.env db/super-admin.mjs",
     "probar": "node --env-file=.env --import ./pruebas/alias.mjs --test \"db/*.test.mjs\" \"pruebas/*.test.mjs\""
   },
   "dependencies": {

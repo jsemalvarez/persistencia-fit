@@ -1,0 +1,104 @@
+.barra,
+.contenido {
+  /* El contenido va al centro; la línea de la barra sigue hasta los bordes de la pantalla. */
+  padding-inline: max(var(--margen), 50% - 430px);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding-top: calc(8px + env(safe-area-inset-top));
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--luz);
+  background: var(--panel);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--luz) 27%, transparent);
+}
+
+/* Si no entran los dos, el que baja de renglón es el nombre del gimnasio. */
+.barra > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.barra button {
+  flex: none;
+  max-width: 60%;
+}
+
+/* En un celular va en su propio renglón. La línea de la sección encendida cae sobre la de la barra. */
+.menu {
+  display: flex;
+  flex-basis: 100%;
+  order: 1;
+  gap: 24px;
+  margin-bottom: -9px;
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  border-bottom: 3px solid transparent;
+  color: var(--texto-suave);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  color: var(--texto);
+}
+
+.menu a[aria-current] {
+  border-color: var(--luz);
+  color: var(--luz);
+}
+
+@media (min-width: 620px) {
+  .barra {
+    flex-wrap: nowrap;
+  }
+
+  .barra > :first-child {
+    flex: 0 1 auto;
+  }
+
+  .menu {
+    flex: none;
+    order: 0;
+    margin: -8px auto -9px 20px;
+  }
+
+  .menu a {
+    min-height: 64px;
+    padding-top: 3px;
+  }
+}
+
+.contenido {
+  padding-top: 32px;
+  padding-bottom: 40px;
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.titulo h1 {
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.titulo p {
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: 17px;
+}

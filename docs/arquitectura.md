@@ -1,6 +1,11 @@
 # Persistencia Fit: modelo de datos
 
-Actualizado el 24/12/2026. En el código ya están el ingreso del socio y su Inicio, con lo que le toca, su semana, su cuota y el último aviso. El resto es diseño.
+Actualizado el 29/12/2026. En el código ya están:
+- **El socio:** el ingreso, su Inicio, Mi rutina, y entrenar marcando cada serie, con el descanso, retomar si cerró la app y ver el resumen al terminar.
+- **El gimnasio:** la entrada del admin y del instructor, los socios, el equipo y las rutinas.
+- **La plataforma:** la entrada del super admin y los gimnasios.
+
+El resto es diseño.
 
 Marcas que uso:
 - **[OK]** lo acordamos.
@@ -28,6 +33,8 @@ Marcas que uso:
 | Secciones del menú | Inicio, Clases, Rutina, Progreso y Perfil. Rutina va en el centro, como acción principal. Se oculta mientras entrena | [OK] |
 | Cargas y repeticiones | Se ven al entrar al ejercicio, no en el inicio ni en la lista de la rutina. La app no empuja a subir peso: eso depende de la rutina y del objetivo, y lo decide el instructor | [OK] |
 | Ingreso del socio | Con su correo y un código de 6 números, sin contraseña. Antes lo da de alta el gimnasio. Ver "Ingreso" | [OK] |
+| Super admin | Somos nosotros: maneja los gimnasios desde `admin.<dominio>`, con el mismo ingreso. Ve cuántos socios tiene cada uno, no quiénes son. Ver "Super admin" | [OK] |
+| Admin del gimnasio | Entra por la misma dirección y la misma pantalla que los socios, y la app lo lleva a su panel. Ver "Panel del gimnasio" | [OK] |
 | Check-in con QR | El socio muestra su pase y lo lee un equipo del gimnasio en la entrada. Es lo que cuenta como asistencia. Ver "Check-in" | [OK] |
 | Clases en la app | El inicio muestra la próxima clase reservada. Cómo se reserva queda en pausa hasta hablarlo con un cliente | [OK] |
 | Avisos del gimnasio | El último se ve en el inicio y el resto, en la campana. Los carga recepción o administración | [OK] |
@@ -42,11 +49,13 @@ Marcas que uso:
 | Días por semana | Los define el instructor, porque según los días arma la rutina. De ahí salen los días que ve el socio en Rutina y la racha | [OK] |
 | Mi rutina | Abre con los ejercicios de hoy y tiene los días arriba (Día 1, Día 2, Día 3) para cambiar. Reemplaza al disco con "Empezar". Ver "Mi rutina" | [OK] |
 | Figura muscular | En el inicio y en Mi rutina muestra lo que toca; en Progreso, lo trabajado. Ver "Figura muscular" | [OK] |
-| Figura como selector | En la sesión libre, al armar la rutina y para marcar una lesión | [Falta OK] |
+| Figura para elegir | Al cargar una rutina, se toca un músculo y aparecen sus ejercicios. Ver "Cargar una rutina" | [OK] |
+| Figura como selector, en lo demás | En la sesión libre y para marcar una lesión | [Falta OK] |
 | Costos | En 0 hasta que el proyecto traccione | [OK] |
 | Stack | Next.js + Postgres, con el proveedor detrás de una capa propia. Mientras se desarrolla, Postgres corre en Docker; para stage y para publicar, Supabase. Ver "Proveedor y costos" | [OK] |
 | Rutina del día | Por rotación; el instructor puede cambiarla | [Falta OK] |
-| Descanso | Cronómetro automático al registrar la serie; si no tocan "listo", se estima con la serie siguiente | [Falta OK] |
+| Descanso | Al marcar cada serie arranca solo la cuenta regresiva. Ver "Del check-in al cierre" | [OK] |
+| Cuánto descansó | Si no toca "Ya estoy", se estima con la serie siguiente | [Falta OK] |
 | Otros objetivos | Peso corporal y carga en un ejercicio | [Falta OK] |
 | Secciones de la landing | Portada, actividades, horarios, planes y precios, instructores, ubicación y contacto, galería | [Falta OK] |
 | Plan base y marca blanca | Base: subdominio y logo, con sus colores en la landing. Marca blanca: dominio, nombre e ícono propios | [Falta OK] |
@@ -54,7 +63,7 @@ Marcas que uso:
 
 ## Tablas
 
-Todas llevan `id` y `gimnasio_id`, salvo `gimnasios` y las de `usuarios`: una misma persona puede ser socia de más de un gimnasio. En `ejercicios`, `gimnasio_id` vacío significa catálogo común.
+Todas llevan `id` y `gimnasio_id`, salvo `gimnasios`, `super_admins` y las de `usuarios`: una misma persona puede ser socia de más de un gimnasio. En `ejercicios`, `gimnasio_id` vacío significa catálogo común.
 
 ### Gimnasio y marca
 - `gimnasios`: nombre, `slug`, zona horaria, más la configuración de los ajustes 2 y 3.
@@ -64,23 +73,24 @@ Todas llevan `id` y `gimnasio_id`, salvo `gimnasios` y las de `usuarios`: una mi
 - `landing_secciones`: tipo, orden, visible, contenido.
 
 ### Personas y dispositivos
-- `staff`: usuario, rol (`admin` | `instructor` | `recepcion`), foto y bio pública.
+- `staff`: rol (`admin` | `instructor` | `recepcion`), nombre, apellido, email, `usuario_id` (vacío hasta que entra). Más adelante, foto y bio pública.
 - `socios`: nombre, apellido, email, teléfono en formato internacional, fecha de nacimiento, fecha de alta, estado, `codigo_kiosco` (cifrado), `usuario_id` (opcional), acepta contacto por WhatsApp, `color` (`azul` | `verde` | `amarillo` | `naranja` | `rojo` | `violeta`; arranca en azul).
 - `dispositivos`: tipo (`entrada` | `kiosco` | `instructor`), nombre.
 - `usuarios`, `usuario_sesiones`, `usuario_cuentas`, `usuario_codigos`: quién puede entrar, sus sesiones abiertas y los códigos de 6 números. Son de Better Auth.
+- `super_admins`: nombre, email, `usuario_id` (vacío hasta que entra). No son de ningún gimnasio.
 - `intentos`: cuándo se pidió cada código, para poner un límite. Guarda un resumen cifrado, no el correo, y se borra al día siguiente. No lleva `gimnasio_id`.
 
 ### Rutinas
 - `ejercicios`: nombre, músculo principal, músculos secundarios, equipamiento, `movimiento` (qué dibujo en movimiento usa; vacío si no tiene). Los músculos salen de una lista fija (ver "Figura muscular").
-- `rutinas`: socio (vacío si es plantilla), creador, vigencia, activa, `dias_por_semana`.
-- `rutina_dias`: orden, nombre.
+- `rutinas`: socio (vacío si es plantilla), `creada_por` (quién del equipo la cargó), vigencia, activa, `dias_por_semana`.
+- `rutina_dias`: orden (vacío si se sacó al corregir la rutina), nombre.
 - `rutina_ejercicios`: orden, `series_objetivo`, **`reps_min`**, **`reps_max`**, `peso_sugerido_kg`, `descanso_sugerido_seg`, notas.
-- **`rutina_series`**: ejercicio de la rutina, número, `reps_min`, `reps_max`, `peso_sugerido_kg`. Tiene filas solo si las series son distintas entre sí.
+- **`rutina_series`**: ejercicio de la rutina, número, `reps_min`, `reps_max`, `peso_sugerido_kg`. Tiene filas solo si las series son distintas entre sí; en ese caso, el ejercicio de la rutina no lleva peso y sus repeticiones son el rango que las abarca.
 
-Ya están creadas. Faltan quién creó la rutina, las plantillas y el equipamiento: se suman con las vistas del instructor. Hasta entonces la app solo las lee.
+Ya están creadas. Faltan las plantillas y el equipamiento: se suman con las vistas del instructor. Las rutinas se cargan solo desde el panel: ver "Cargar una rutina".
 - [Supuesto] Un socio tiene una sola rutina activa. Las anteriores quedan guardadas.
 - [Supuesto] La vigencia es hasta cuándo la pensó el instructor. Si se pasa, el socio la sigue viendo hasta que le carguen otra.
-- El catálogo común tiene, por ahora, los 15 ejercicios de la demo.
+- El catálogo común está en `db/ejercicios-datos.mjs` y se carga con `npm run db:ejercicios`. Son 100 ejercicios, la primera tanda: la idea es llegar a unos 350. Los nombres y los músculos son nuestros, no salen del catálogo de otra app, y un instructor los tiene que revisar antes de que los usen socios. Con dibujo en movimiento hay cinco.
 
 ### Asistencia y avisos
 - `ingresos`: socio, fecha y hora, medio (`qr` | `codigo` | `recepcion`), dispositivo o persona que lo registró.
@@ -93,9 +103,11 @@ Ya están creadas. Faltan quién creó la rutina, las plantillas y el equipamien
 - `sesiones`: socio, `rutina_dia_id` (vacío si es sesión libre), origen (`celular` | `kiosco` | `instructor`), inicio, fin, estado, **`esfuerzo`** (1 a 10, opcional).
 - `series`: sesión, ejercicio, **`rutina_ejercicio_id`** (vacío si no estaba planificada), número, `peso_kg`, `reps`, `duracion_seg`, `registrada_en`, `descanso_seg`, quién la cargó.
 
-Una sesión abierta que queda varias horas sin actividad se cierra sola, con la hora de la última serie como fin.
-
-`sesiones` ya está creada, con el día de la rutina, el inicio y el fin. Lo demás se suma con "Empezar"; hasta entonces la app solo la lee.
+Ya están creadas. De `sesiones` están el día de la rutina, el inicio, el fin y `ejercicio_id`, que dice en qué ejercicio está; de `series`, el ejercicio, el número, el peso, las repeticiones, la hora y `descanso_seg`, que se llena si avisó que ya estaba. Con el día y el ejercicio alcanza para saber qué estaba planificado. Las demás columnas se suman cuando algo las use.
+- Un socio tiene un solo entrenamiento abierto a la vez.
+- [Supuesto] Si pasan cuatro horas sin actividad, se cierra solo. El fin es la hora de la última serie, también cuando lo cierra el socio.
+- [Supuesto] Si no hizo ninguna serie, no queda guardado: no cuenta como hecho ni cambia el día que le toca.
+- Las series de un ejercicio van en orden: se guarda la que sigue y se deshace la última.
 - Una rutina con la que ya se entrenó no se puede borrar: queda guardada.
 
 ### Seguimiento del socio
@@ -129,6 +141,9 @@ Detalles:
 - **Series distintas:** si el ejercicio tiene filas en `rutina_series`, cada serie precarga las suyas. Tiene que haber una por serie, tantas como `series_objetivo`.
 - [Supuesto] En las series distintas, si el socio cambia el peso de una, la siguiente sigue con su propio plan.
 - [Supuesto] Si no hay peso sugerido, usa el de la última vez.
+- Los botones suman y restan 2,5 kg y una repetición. [Supuesto] Al tocar el número se puede escribir cualquier otro, y cero kilos es sin peso.
+- La mejor carga no cuenta lo que hizo hoy.
+- Sin conexión no se guarda: la app avisa y deja los números como estaban para tocar de nuevo.
 - [Supuesto] El esfuerzo es uno por sesión, no por serie, para no sumar toques.
 - En una sesión libre no hay plan: se precarga con la última vez.
 
@@ -203,8 +218,101 @@ Detalles:
 - [Supuesto] En un mismo gimnasio, un correo es de un solo socio: con el correo solo no se sabría quién entra. Ver la pregunta 9.
 - Para producción hace falta un servicio de envío de correos. Mientras tanto, el código aparece en la consola.
 - Al publicar hay que revisar dos cosas: que el servidor informe bien la dirección de quien se conecta (de eso depende el límite por conexión) y que el plan gratis permita un subdominio por gimnasio.
-- Falta "Cerrar sesión" en el Perfil.
+- El personal del gimnasio entra por acá mismo: la app reconoce qué es cada uno por su correo.
+- Falta "Cerrar sesión" en el Perfil del socio.
 - Falta probar en un iPhone si, al entrar en Safari y después instalar la app, pide ingresar de nuevo.
+
+## Super admin
+
+Entra por `admin.<dominio>` (en desarrollo, `admin.localhost:3100`) con su correo y un código, igual que un socio. Ve la lista de gimnasios: nombre, dirección, quién es su admin y cuántos socios tiene cada uno.
+
+Para crear uno carga el nombre, la dirección de su app, y el nombre, apellido y correo de su admin. La dirección se propone sola a partir del nombre (Gimnasio Vértice → `vertice`) y se puede cambiar.
+
+- Se agrega con un comando, desde la máquina que maneja la base: la app no puede crear super admins. Su correo no se guarda en el repo.
+- Un socio no puede entrar al panel, y un super admin no entra a la app de un gimnasio por serlo.
+- La cantidad de socios sale de una función de la base que no devuelve nada más. La app no puede leer los datos de los socios sin indicar un gimnasio.
+- [Supuesto] Un gimnasio no puede usar como dirección `admin`, `www`, `api` ni `app`.
+- [Supuesto] Desde una misma conexión se pueden probar 10 correos desconocidos por hora. En los gimnasios son 50.
+- Este panel es el único lugar donde aparece el nombre Persistencia Fit.
+- El gimnasio y su admin se crean juntos, con una función de la base que solo puede usar un super admin. La app no tiene otra forma de agregar gimnasios.
+- [Supuesto] Un gimnasio nuevo arranca con la hora de Buenos Aires.
+- Al admin no le llega ningún aviso: por ahora hay que pasarle la dirección de su app, que es por donde entra.
+- Falta corregir los datos de un gimnasio ya creado, y darlo de baja.
+
+## Panel del gimnasio
+
+Es lo que ven el admin y el instructor al entrar, por la dirección del gimnasio y con un código, igual que un socio. Está pensado para la computadora, y también entra en un celular. Tiene dos pantallas:
+
+- **Socios**: la lista por apellido, con el correo de cada uno y quién está sin rutina. Desde ahí se crea un socio. Al tocar uno se abre su página, con la rutina que usa hoy. Ahí se le carga una, y se corrigen sus datos: nombre, apellido y correo.
+- **Equipo**: los que trabajan en el gimnasio, con su rol. Desde ahí un admin suma a otros admins y a los instructores, o corrige sus datos: nombre, apellido, correo y rol.
+
+De los socios:
+
+- Apenas se carga, el socio ya puede entrar con su correo. Su app arranca sin rutina y con la cuota "Sin cargar".
+- [Supuesto] El correo puede quedar vacío: ese socio figura en la lista, pero no puede entrar a la app. Ver la pregunta 9.
+- [Supuesto] Si el admin cambia el correo de un socio, la sesión que tenía abierta se corta y vuelve a entrar con el nuevo. Es por si el anterior era de otra persona.
+- [Supuesto] La fecha de alta es el día en que se carga.
+
+Del equipo:
+
+- [OK] Un gimnasio puede tener varios admins, sin límite. Todos pueden hacer lo mismo: no hay uno principal.
+- En un mismo gimnasio cada uno tiene su correo. Con el mismo, una persona puede trabajar en varios gimnasios: entra a cada uno por su dirección.
+- [Supuesto] Nadie se cambia a sí mismo el correo ni el rol: se los cambia otro admin. Así un gimnasio nunca se queda sin un admin que pueda entrar.
+- Un admin que pasa a instructor deja de manejar el gimnasio al instante, sin tener que entrar de nuevo. Si le cambian el correo, vuelve a entrar con el nuevo.
+- Falta sacar a alguien del equipo. Mientras tanto, a un admin se lo puede pasar a instructor.
+
+Del instructor:
+
+- Entra a la lista de socios, ve la página de cada uno y le carga la rutina. No puede crear socios ni cambiar sus datos, y Equipo para él no existe.
+- Por ahora no tiene menú, porque todo sale de esa lista. La sala, que va a ser su primera pantalla, viene después: ver "La sala del instructor".
+
+De todo el panel:
+
+- Solo el admin crea y edita socios y equipo, y solo en su gimnasio. Las rutinas las cargan el admin y el instructor. Lo controla la base, no solo la app.
+- Un socio no puede abrirlo: para él esa página no existe.
+- Si el correo de alguien del equipo pasa a otra persona, ese correo deja de abrir el panel.
+- [Supuesto] Quien trabaja en el gimnasio y también es socio entra al panel, y no ve su rutina. Ver la pregunta 15.
+- Los de rol `recepcion` todavía no pueden entrar: falta su pantalla.
+- Falta dar de baja a un socio, cargarle la cuota, y buscar en la lista cuando sean muchos.
+
+### Cargar una rutina
+
+Primero se eligen los días por semana y aparecen todos, uno abajo del otro. Cada día lleva sus ejercicios y un nombre. Se guarda toda junta, y el socio la ve al instante.
+
+**Elegir los ejercicios.** Cada día tiene la figura, grande y apagada. Al tocar un músculo se abre la lista de sus ejercicios; se marcan uno o varios y se agregan de una vez. La figura queda encendida con lo que ya cubre el día, y se sigue con otro músculo.
+- Abajo hay un botón por zona: pecho, espalda, hombros, brazos, piernas y abdomen. Muestra juntos los ejercicios de todos sus músculos.
+- Al final de la lista, "También lo trabajan" trae los que usan ese músculo de apoyo.
+- "Buscar por nombre" busca en todos.
+- En una tablet, la figura queda fija a la izquierda y los ejercicios van a la derecha. También está en la lista, para pasar de un músculo a otro sin perder lo marcado.
+- El nombre del día se arma solo con los músculos que más trabajan los ejercicios: "Bíceps, pecho y abdominales". Cambia con ellos hasta que alguien lo escribe; si lo borran, se vuelve a armar.
+- [Supuesto] Si son más de tres músculos, o hay tres de la misma zona, el nombre dice la zona: "Pecho y piernas". Si son más de tres zonas, "Tren superior" o, con piernas, "Cuerpo completo".
+
+**Los números y los días.**
+- De cada uno van las series y las repeticiones. El peso, el descanso y una nota para el socio son opcionales. Las repeticiones pueden ser un número solo o un rango, de menor a mayor.
+- [Supuesto] Un ejercicio nuevo arranca con las series, las repeticiones y el descanso del anterior, porque suelen repetirse. El peso no se copia.
+- El orden se cambia con las flechas, y se pueden mezclar los músculos.
+- [Supuesto] La cantidad de días es la de días por semana: una de tres días tiene tres días distintos.
+- [Supuesto] Vale desde el día en que se carga y no tiene fecha de fin. El socio arranca por el Día 1.
+- [Supuesto] Si ya tenía una, la nueva la reemplaza en el momento, y la anterior queda guardada. Si dos personas cargan a la vez, vale la última.
+- [Supuesto] En un mismo día, un ejercicio va una sola vez.
+- [Supuesto] Los topes son 7 días, 20 ejercicios por día y 20 series por ejercicio.
+- Si toca "Cancelar" o "Atrás" con algo escrito, pregunta antes de salir. En iPhone el navegador no deja preguntar con "Atrás".
+
+**Series distintas.** "Variar las series" abre un renglón por serie, cada uno con sus repeticiones y su peso. Arrancan con lo que ya estaba escrito, y "Igualar las series" las vuelve a juntar con lo de la primera.
+- Si quedaron todas iguales, se guarda como si se hubieran escrito juntas.
+- [Supuesto] El descanso y la nota son uno solo para todo el ejercicio.
+
+**Corregir la que ya usa.** En la ficha del socio, "Corregir" abre la rutina con todo lo cargado, y "Cargar otra" empieza de cero.
+- Al corregir sigue siendo la misma rutina: el socio no pierde los días que ya hizo ni cuál le toca, y no cambia desde cuándo vale.
+- Si se sacan días, son los últimos. Quedan guardados sin orden, para las sesiones que se hicieron con ellos.
+- [Supuesto] Lo anterior no se guarda: no hay un historial de correcciones.
+- Si mientras tanto le cargaron otra, no guarda nada y avisa. [Supuesto] Si dos personas corrigen la misma a la vez, vale la última.
+
+**Ejercicios propios.** Se crean desde la lista para elegir, con "Crear un ejercicio": nombre, el músculo que más trabaja y los de apoyo. Queda marcado para agregarlo.
+- Los ve solo ese gimnasio, mezclados con los comunes. Los propios llevan un "Corregir" al lado, y el cambio se ve en todas las rutinas que los usan.
+- [Supuesto] Los crean y los corrigen los admins y los instructores.
+- Un nombre no se repite, tampoco con los comunes. Da lo mismo si cambian las mayúsculas o las tildes.
+- Todavía no se pueden borrar. No tienen dibujo en movimiento: el socio ve la figura con los músculos.
 
 ## Check-in
 
@@ -217,7 +325,7 @@ La asistencia y la racha se cuentan con el check-in, no con "Empezar". Si alguie
 Detalles:
 - [Supuesto] El QR cambia solo cada 30 segundos, para que no se pueda pasar por captura. No se muestra la cuenta.
 - [Supuesto] La frase es la misma para todos en el día y sale de una lista nuestra. Habla de venir, nunca de cargas ni del cuerpo.
-- [Supuesto] Si toca "Empezar" sin check-in, la app le avisa que ese día no cuenta en su semana, pero lo deja seguir.
+- [Supuesto] Si toca "Empezar" sin check-in, la app le avisa que ese día no cuenta en su semana, pero lo deja seguir. El aviso se suma cuando exista el QR.
 - "Prefiero no decirlo" es una respuesta más y también conserva la racha.
 - [Supuesto] Si no elige ninguna opción, la racha se corta.
 - [Supuesto] La pregunta aparece a partir de `retencion_bajo_desde` días sin venir.
@@ -229,6 +337,7 @@ Detalles:
 |---|---|
 | Todavía no entró | El QR está encendido y "Ver mi rutina" queda en segundo plano |
 | Ya entró | Dice a qué hora entró y destaca "Ir a mi rutina" |
+| Dejó un entrenamiento abierto | Dice por qué ejercicio y qué serie va, y destaca "Seguir". Si ya hizo todo, "Terminar" |
 | Ya entrenó hoy | Muestra qué le toca la próxima y deja ver lo de hoy |
 
 Siempre están la próxima clase, si reservó una, su semana, su cuota y el último aviso. Nunca muestra cargas, calorías ni porcentajes de objetivos.
@@ -242,7 +351,7 @@ Detalles:
 - [Supuesto] Si entra dos veces en el mismo día, cuenta uno.
 - [Supuesto] El aviso que se ve es el que empezó último, entre los que se ven hoy. Cuando termina, vuelve el anterior. Si no hay ninguno, ese renglón no aparece.
 - El aviso se lee entero en el Inicio. Cuando exista la pantalla de avisos, el renglón la abre.
-- Todavía faltan en el código la próxima clase, el QR con la hora de entrada, la campana y el botón para ver lo que hizo hoy: llegan con las pantallas que abren.
+- Todavía faltan en el código la próxima clase, el QR con la hora de entrada y la campana: llegan con las pantallas que abren.
 - [OK] Por la misma razón, el menú de abajo arranca con Inicio y Rutina, y suma cada sección cuando existe su pantalla. [Supuesto] Mientras sean dos van a la par; con las cinco, Rutina pasa al centro.
 - La cuota se ve siempre, con la fecha de vencimiento. Solo informa: vencida o no, la app se usa igual.
 
@@ -262,15 +371,15 @@ Es lo que abre "Ir a mi rutina": los ejercicios de hoy, con la figura y "Empezar
 - **Qué día abre:** el que sigue al último que hizo, según `rutina_dia_id` de su última sesión. No depende del día de la semana: si faltó, no se saltea ninguno.
   - Cuentan solo las sesiones terminadas, y una sesión libre no cambia el día que toca.
   - Con una rutina nueva arranca por el primer día.
-- **Mirar otro día:** al tocarlo se ven sus ejercicios y, si ya lo hizo, cuándo. "Hacer este día hoy" lo arranca, y el que tocaba queda para la próxima.
-- **Con el entrenamiento abierto:** el botón dice "Seguir con…", aunque esté mirando otro día.
-- **Después de entrenar:** abre en el que le toca la próxima, y "Ver lo de hoy" muestra el resumen.
+- **Mirar otro día:** al tocarlo se ven sus ejercicios y, si ya lo hizo, cuándo. "Hacer este día hoy" lo arranca, y el que tocaba queda para la próxima. Si es el que ya hizo hoy, dice "Hacerlo de nuevo".
+- **Con el entrenamiento abierto:** el botón dice "Seguir con…", aunque esté mirando otro día. Cada ejercicio muestra cuántas series lleva, o "Listo", y se puede tocar cualquiera para hacerlo.
+- **Terminar:** debajo está "Terminar el entrenamiento". Si quedan series, pregunta antes. Si todavía no hizo ninguna, dice "Cancelar".
+- **Después de entrenar:** abre en el que le toca la próxima. "Ver lo de hoy" muestra el resumen, también desde el Inicio, y debajo puede hacer otro día o repetirlo.
 
 "Empezar" crea la sesión y abre la primera serie.
 
 Detalles:
 - [OK] Un socio sin rutina ve "Tu instructor todavía no cargó tu rutina", y en el Inicio no le aparece "Ver mi rutina".
-- [OK] Mientras no exista la etapa de entrenar, la pantalla es solo para mirar: no aparece "Empezar".
 - [OK] Si la rutina tiene más de cuatro días, arriba va solo el número. También con cuatro, si el celular es angosto.
 - La marca es de esta semana, de lunes a domingo, por el reloj del gimnasio. Si hizo el mismo día dos veces, dice la última.
 - [Supuesto] Si en la semana ya completó la rutina y le toca otra vez un día que hizo, dice "Lo hiciste el lunes y hoy te toca de nuevo".
@@ -286,14 +395,27 @@ Detalles:
 
 ## Del check-in al cierre
 
-1. **Empezar** abre la primera serie. Con la flecha vuelve a la lista de ejercicios.
-2. **Cómo se hace** se abre al tocar el nombre del ejercicio: las series y repeticiones, qué músculos trabaja y la nota del instructor. Desde la lista también se puede ver antes de empezar.
-3. **Lo hago después** deja el ejercicio pendiente y pasa al siguiente. Las series ya hechas se conservan, y al terminar el otro la app lo vuelve a ofrecer.
-4. **Retomar:** si sale o cierra la app, Inicio y Rutina ofrecen "Seguir" donde estaba. El descanso sigue corriendo.
-5. **El cierre** muestra los minutos, las series, cómo va la semana y el resumen del día. En el resumen están solo los ejercicios que hizo, con series, repeticiones y kilos: `4s x 8r x 60kg`. Sale de lo registrado, no de lo planificado. [Supuesto] Si varió entre series, va de menor a mayor (`3s x 8-12r x 110-130kg`), y sin peso van solo series y repeticiones. Si algún ejercicio de ese día no tiene figura, la lista va sin figuras.
+Los cinco puntos ya están en la app.
+
+1. **Empezar** abre la primera serie. Con la flecha vuelve a la lista de ejercicios, y también al terminar cada uno.
+2. **Cómo se hace** se abre al tocar el nombre del ejercicio, que tiene al lado un signo de pregunta: las series y repeticiones, qué músculos trabaja y la nota del instructor. Desde la lista también se puede ver antes de empezar.
+3. **Lo hago después** deja el ejercicio pendiente y pasa al siguiente. Las series ya hechas se conservan, y al terminar el otro la app lo vuelve a ofrecer. En la lista dice "Después", o cuántas series lleva.
+4. **Retomar:** si sale o cierra la app, Inicio y Rutina ofrecen "Seguir" donde estaba. El descanso sigue corriendo. Las series están guardadas en la base, así que también puede seguir desde otro celular.
+5. **El cierre** muestra los minutos, las series, cómo va la semana y el resumen del día. En el resumen están solo los ejercicios que hizo, con series, repeticiones y kilos: `4s x 8r x 60kg`. Sale de lo registrado, no de lo planificado. [Supuesto] Si varió entre series, va de menor a mayor (`3s x 8-12r x 110-130kg`), y sin peso van solo series y repeticiones. Si alguno de los que hizo no tiene figura, la lista va sin figuras.
 
 Detalles:
 - Mientras entrena no se muestra ningún reloj, salvo el del descanso.
+- Al tocar "Terminar" ya queda guardado: el cierre solo lo muestra. [Supuesto] Por eso su botón dice "Volver al inicio" y no "Guardar y salir".
+- [Supuesto] Los minutos van desde "Empezar" hasta la última serie. Los ejercicios, en el orden en que los hizo.
+- [Supuesto] Cómo va la semana aparece solo si ese día hizo el check-in, porque sin eso el día no cuenta. Hasta que exista el QR no se ve.
+- [Supuesto] Si abre el resumen otro día, arriba va la fecha en lugar de "Listo por hoy".
+- [Supuesto] Si hizo dos entrenamientos en el día, "Ver lo de hoy" muestra el último.
+- **El descanso** se cuenta en el disco, con lo que puso el instructor. Sigue corriendo si vuelve a la lista o pasa a otro ejercicio. Si se pasa, el disco cambia de color y dice cuánto. Tocándolo ("Ya estoy") termina antes.
+- [Supuesto] Si el instructor no puso cuánto dura, no hay cuenta. Si se pasa más de diez minutos, deja de mostrarse. Después de la última serie del día no aparece.
+- [Supuesto] Al llegar a cero vibra, en los celulares que pueden y con la app a la vista. En los iPhone no.
+- [Supuesto] Al deshacer una serie vuelve el descanso que corría antes.
+- [Supuesto] Si corrigió el peso o las repeticiones y no llegó a marcar la serie, al volver están como los dejó. Eso queda solo en ese celular, y vale para esa serie de ese entrenamiento.
+- [Supuesto] En la pantalla de la serie no está el menú de abajo, para no salir de un toque sin querer.
 - [Supuesto] "Lo hago después" no aparece en el último ejercicio pendiente.
 - [Supuesto] La nota sale de `rutina_ejercicios.notas`. Si el instructor no la escribió, esa parte no aparece.
 - [Supuesto] "Cómo se hace" no muestra el peso: se ve al hacer cada serie.
@@ -416,3 +538,4 @@ Reservas con créditos, lista de espera, tienda, facturación, datos de relojes,
 12. ¿Cómo se planifica un ejercicio que va por tiempo, como una plancha? Hoy lo planificado es en repeticiones. Para ver antes de las vistas del instructor.
 13. ¿Un socio puede tener dos planes a la vez, por ejemplo musculación y funcional? Hoy el Inicio muestra una sola cuota.
 14. Si paga unos días después del vencimiento, ¿la cuota nueva corre desde que pagó o conserva el día de siempre? Para ver antes de que recepción cargue cuotas.
+15. ¿Cómo cambia entre el panel y su rutina un admin o un instructor que también entrena en el gimnasio? Hoy entra siempre al panel.

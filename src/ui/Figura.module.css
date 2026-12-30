@@ -20,3 +20,27 @@
 .chica svg {
   width: 60px;
 }
+
+/* Para elegir un músculo tocándolo */
+.borde,
+.justo {
+  fill: transparent;
+  stroke: transparent;
+  cursor: pointer;
+  pointer-events: all;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.borde {
+  stroke-width: 90px;
+}
+
+.justo use:active {
+  fill: color-mix(in srgb, var(--luz) 45%, transparent);
+}
+
+@media (hover: hover) {
+  .justo use:hover {
+    fill: color-mix(in srgb, var(--luz) 30%, transparent);
+  }
+}

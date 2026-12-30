@@ -7,7 +7,7 @@ import estilos from './Hoja.module.css';
  * Una hoja que sube desde abajo y tapa la pantalla. Se monta para abrirla.
  * Se cierra tocando afuera, con Escape, o con un <form method="dialog"> adentro. Al cerrarse, el foco vuelve a donde estaba.
  */
-export function Hoja({ titulo, alCerrar, children }: { titulo: string; alCerrar: () => void; children: ReactNode }) {
+export function Hoja({ titulo, ancha = false, alCerrar, children }: { titulo: string; ancha?: boolean; alCerrar: () => void; children: ReactNode }) {
   const hoja = useRef<HTMLDialogElement>(null);
   const encabezado = useRef<HTMLHeadingElement>(null);
 
@@ -21,7 +21,7 @@ export function Hoja({ titulo, alCerrar, children }: { titulo: string; alCerrar:
     <dialog
       ref={hoja}
       aria-label={titulo}
-      className={estilos.hoja}
+      className={ancha ? `${estilos.hoja} ${estilos.ancha}` : estilos.hoja}
       onClose={alCerrar}
       onClick={(evento) => evento.target === hoja.current && hoja.current.close()}
     >

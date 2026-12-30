@@ -70,14 +70,142 @@ for (const [que, sql] of [
   ['pasar un socio a otro gimnasio', `update socios set gimnasio_id = gen_random_uuid()`],
   ['borrar socios', 'delete from socios'],
   ['dar de alta socios', `insert into socios (gimnasio_id, nombre, apellido, fecha_alta) values (gimnasio_actual(), 'X', 'X', now())`],
+  ['agregar un gimnasio', `insert into gimnasios (nombre, slug) values ('X', 'x')`],
+  ['crear un gimnasio sin ser super admin', `select crear_gimnasio('X', 'x', 'X', 'X', 'x@example.com')`],
+  ['agregar personal', `insert into staff (gimnasio_id, rol, nombre, apellido, email) values (gimnasio_actual(), 'admin', 'X', 'X', 'x@example.com')`],
+  ['cambiar el rol del personal', `update staff set rol = 'admin'`],
+  ['crear un socio sin ser admin', `select crear_socio('X', 'X', 'x@example.com')`],
+  ['editar un socio sin ser admin', `select editar_socio(id, 'X', 'X', email) from socios`],
+  ['sumar personal sin ser admin', `select crear_staff('admin', 'X', 'X', 'x@example.com')`],
+  ['editar al personal sin ser admin', `select editar_staff(gen_random_uuid(), 'admin', 'X', 'X', 'x@example.com')`],
+  ['cargar una rutina sin ser del equipo', `select cargar_rutina(id, '[]') from socios`],
+  ['corregir una rutina sin ser del equipo', `select corregir_rutina(id, gen_random_uuid(), '[]') from socios`],
+  ['cambiar los días de una rutina por su cuenta', `select poner_dias(gen_random_uuid(), '[]')`],
+  ['guardar un ejercicio sin ser del equipo', `select guardar_ejercicio(null, 'X', 'pecho', '{}')`],
   ['cambiar un gimnasio', `update gimnasios set nombre = 'X'`],
   ['leer las migraciones', 'select * from migraciones'],
+  ['agregar un super admin', `insert into super_admins (nombre, email) values ('X', 'x@example.com')`],
+  ['cambiar el correo de un super admin', `update super_admins set email = 'x@example.com'`],
+  ['borrar un super admin', 'delete from super_admins'],
 ]) {
   test(`la app no puede ${que}`, async () => {
     await comoLaApp(vertice);
     await assert.rejects(db.query(sql), { code: SIN_PERMISO });
   });
 }
+
+test('la app ve el personal de su gimnasio y de ningún otro', async () => {
+  for (const [gimnasio, email] of [[vertice, 'carla@example.com'], [otro, 'diego@example.com']]) {
+    await db.query(`insert into staff (gimnasio_id, rol, nombre, apellido, email) values ($1, 'admin', 'Prueba', 'Prueba', $2)`, [gimnasio, email]);
+  }
+  await comoLaApp(vertice);
+  assert.deepEqual((await db.query('select email from staff')).rows, [{ email: 'carla@example.com' }]);
+  await db.query(`select set_config('app.gimnasio_id', '', true)`);
+  assert.equal((await db.query('select email from staff')).rowCount, 0);
+});
+
+test('la app completa usuario_id del personal en su gimnasio, y no en otro', async () => {
+  for (const gimnasio of [vertice, otro]) {
+    await db.query(`insert into staff (gimnasio_id, rol, nombre, apellido, email) values ($1, 'admin', 'Prueba', 'Prueba', 'carla@example.com')`, [gimnasio]);
+  }
+  await comoLaApp(vertice);
+  const { rows } = await db.query(`insert into usuarios ("name", "email", "emailVerified") values ('Carla', 'carla@prueba.example.com', true) returning id`);
+  await db.query('update staff set usuario_id = $1', [rows[0].id]);
+  await db.query('reset role');
+  const enlazados = await db.query('select gimnasio_id from staff where usuario_id = $1', [rows[0].id]);
+  assert.deepEqual(enlazados.rows, [{ gimnasio_id: vertice }]);
+});
+
+/** Alguien del personal de ese gimnasio, trabajando. */
+async function comoStaff(rol, suyo, trabajaEn = suyo) {
+  const { rows } = await db.query(
+    `insert into staff (gimnasio_id, rol, nombre, apellido, email) values ($1, $2, 'Prueba', 'Prueba', 'staff@example.com') returning id`,
+    [suyo, rol],
+  );
+  await comoLaApp(trabajaEn);
+  await db.query(`select set_config('app.staff_id', $1, true)`, [rows[0].id]);
+}
+
+test('el admin crea y edita socios de su gimnasio, y no los de otro', async () => {
+  const { rows } = await db.query('select id from socios where gimnasio_id = $1', [otro]);
+  await comoStaff('admin', vertice);
+  const nuevo = (await db.query(`select crear_socio('Nora', 'Prueba', null) as id`)).rows[0].id;
+  const editar = async (id) => (await db.query(`select editar_socio($1, 'X', 'X', 'x@example.com') as encontrado`, [id])).rows[0].encontrado;
+  assert.deepEqual([await editar(nuevo), await editar(rows[0].id)], [true, false]);
+  assert.deepEqual(await correos(), ['ana@example.com', 'x@example.com']);
+  await db.query('reset role');
+  const ajenos = await db.query('select nombre, email from socios where gimnasio_id = $1', [otro]);
+  assert.deepEqual(ajenos.rows, [{ nombre: 'Prueba', email: 'beto@example.com' }]);
+});
+
+for (const [quien, ...datos] of [
+  ['el admin de otro gimnasio', 'admin', () => otro, () => vertice],
+  ['un instructor', 'instructor', () => vertice, () => vertice],
+  ['recepción', 'recepcion', () => vertice, () => vertice],
+]) {
+  for (const [que, sql] of [
+    ['crear socios', `select crear_socio('X', 'X', null)`],
+    ['sumar personal', `select crear_staff('admin', 'X', 'X', 'x@example.com')`],
+    ['hacerse admin', `select editar_staff(staff_actual(), 'admin', 'X', 'X', 'x@example.com')`],
+  ]) {
+    test(`${quien} no puede ${que}`, async () => {
+      const [rol, suyo, trabajaEn] = datos;
+      await comoStaff(rol, suyo(), trabajaEn());
+      await assert.rejects(db.query(sql), { code: SIN_PERMISO });
+    });
+  }
+}
+
+const RUTINA = [{ nombre: 'Uno', ejercicios: [] }];
+const cargarRutina = async (socio) => (await db.query('select cargar_rutina($1, $2) as id', [socio, JSON.stringify(RUTINA)])).rows[0].id;
+const corregirRutina = async (socio, rutina) =>
+  (await db.query('select corregir_rutina($1, $2, $3) as pudo', [socio, rutina, JSON.stringify(RUTINA)])).rows[0].pudo;
+const guardarEjercicio = async (id = null) => (await db.query(`select guardar_ejercicio($1, 'X', 'pecho', '{}') as id`, [id])).rows[0].id;
+const socioDe = async (gimnasio) => (await db.query('select id from socios where gimnasio_id = $1', [gimnasio])).rows[0].id;
+
+for (const rol of ['admin', 'instructor']) {
+  test(`${rol === 'admin' ? 'un admin' : 'un instructor'} carga y corrige rutinas en su gimnasio, y no en otro`, async () => {
+    const [suyo, ajeno] = [await socioDe(vertice), await socioDe(otro)];
+    const { rows } = await db.query(
+      `insert into rutinas (gimnasio_id, socio_id, dias_por_semana, desde) values ($1, $2, 1, '2026-01-01') returning id`,
+      [otro, ajeno],
+    );
+    await comoStaff(rol, vertice);
+    const rutina = await cargarRutina(suyo);
+    assert.ok(rutina);
+    assert.equal(await cargarRutina(ajeno), null);
+    assert.deepEqual([await corregirRutina(suyo, rutina), await corregirRutina(ajeno, rows[0].id)], [true, false]);
+  });
+}
+
+for (const [quien, rol, suyo] of [['el instructor de otro gimnasio', 'instructor', () => otro], ['recepción', 'recepcion', () => vertice]]) {
+  for (const [que, hacer] of [
+    ['cargar rutinas', cargarRutina],
+    ['corregir rutinas', (socio) => corregirRutina(socio, null)],
+    ['guardar ejercicios', () => guardarEjercicio()],
+  ]) {
+    test(`${quien} no puede ${que}`, async () => {
+      const socio = await socioDe(vertice);
+      await comoStaff(rol, suyo(), vertice);
+      await assert.rejects(hacer(socio), { code: SIN_PERMISO });
+    });
+  }
+}
+
+test('un gimnasio corrige sus ejercicios, y no los comunes ni los de otro', async () => {
+  const { rows } = await db.query(
+    `insert into ejercicios (gimnasio_id, nombre, musculo_principal) values (null, 'Común de prueba', 'gemelos'), ($1, 'Ajeno', 'gemelos') returning id`,
+    [otro],
+  );
+  await comoStaff('instructor', vertice);
+  const propio = await guardarEjercicio();
+  assert.equal(await guardarEjercicio(propio), propio);
+  for (const { id } of rows) assert.equal(await guardarEjercicio(id), null);
+});
+
+test('un gimnasio no puede usar la dirección de la plataforma', async () => {
+  await assert.rejects(db.query(`insert into gimnasios (nombre, slug) values ('X', 'admin')`), { code: NO_CUMPLE });
+});
 
 test('un correo no se repite en el mismo gimnasio', async () => {
   await assert.rejects(agregarSocio(vertice, 'ana@example.com'), { code: REPETIDO });

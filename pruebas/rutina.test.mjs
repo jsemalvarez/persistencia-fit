@@ -51,12 +51,13 @@ test('sin rutina no hay nada que mostrar', async () => {
 });
 
 test('la primera vez toca el primer día', async () => {
-  await cargarRutina('Uno', 'Dos');
+  const ids = await cargarRutina('Uno', 'Dos');
   assert.deepEqual(await rutina(), {
-    dias: ['Uno', 'Dos'].map((nombre) => ({ nombre, ejercicios: [], musculos: [], hecho: null })),
+    dias: ['Uno', 'Dos'].map((nombre, i) => ({ id: ids[i], nombre, ejercicios: [], musculos: [], hecho: null })),
     toca: 0,
     hoy,
-    yaEntrenoHoy: false,
+    loDeHoy: null,
+    enCurso: null,
   });
 });
 
@@ -80,7 +81,7 @@ test('mientras está entrenando sigue tocando ese día', async () => {
   const [uno] = await cargarRutina('Uno', 'Dos');
   await entreno(uno, horasAtras(1), { fin: null });
   assert.equal(await toca(), 'Uno');
-  assert.equal((await rutina()).yaEntrenoHoy, false);
+  assert.equal((await rutina()).loDeHoy, null);
   assert.deepEqual(await hechos(), [null, null]);
 });
 
@@ -104,9 +105,11 @@ test('"ya entrenó hoy" va con el reloj del gimnasio', async () => {
   const { rows } = await db.query(`select date_trunc('day', now() at time zone $1) at time zone $1 as medianoche`, [ZONA]);
   const medianoche = rows[0].medianoche.getTime();
   await entreno(uno, new Date(medianoche - 1000));
-  assert.equal((await rutina()).yaEntrenoHoy, false);
-  await entreno(uno, new Date(medianoche));
-  assert.equal((await rutina()).yaEntrenoHoy, true);
+  assert.equal((await rutina()).loDeHoy, null);
+  const primero = await entreno(uno, new Date(medianoche));
+  assert.equal((await rutina()).loDeHoy, primero);
+  const segundo = await entreno(uno, new Date(medianoche + 1000));
+  assert.equal((await rutina()).loDeHoy, segundo); // si hizo dos, va el último
 });
 
 test('de cada día dice cuándo lo hizo esta semana, de lunes a domingo', async () => {

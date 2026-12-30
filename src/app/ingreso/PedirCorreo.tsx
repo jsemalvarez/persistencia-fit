@@ -8,9 +8,9 @@ import { Encabezado } from '@/ui/Encabezado';
 import { avisoDe, pedirCodigo, type Motivo } from './api';
 import estilos from './Ingreso.module.css';
 
-type Props = { inicial: string; alMandar: (correo: string, espera: number) => void };
+type Props = { plataforma: boolean; inicial: string; alMandar: (correo: string, espera: number) => void };
 
-export function PedirCorreo({ inicial, alMandar }: Props) {
+export function PedirCorreo({ plataforma, inicial, alMandar }: Props) {
   const [correo, setCorreo] = useState(inicial);
   const [motivo, setMotivo] = useState<Motivo | null>(null);
 
@@ -23,7 +23,7 @@ export function PedirCorreo({ inicial, alMandar }: Props) {
       return null;
     }
     const respuesta = await pedirCodigo(limpio);
-    if ('motivo' in respuesta) setMotivo(respuesta.motivo);
+    if ('motivo' in respuesta) setMotivo(plataforma && respuesta.motivo === 'desconocido' ? 'sinPermiso' : respuesta.motivo);
     else alMandar(limpio, respuesta.datos.espera);
     return null;
   }, null);
@@ -31,7 +31,9 @@ export function PedirCorreo({ inicial, alMandar }: Props) {
   const hayAviso = motivo !== null && !enviando;
   return (
     <form action={mandar} noValidate>
-      <Encabezado titulo="Entrá con tu correo">El mismo que le diste al gimnasio.</Encabezado>
+      <Encabezado titulo="Entrá con tu correo">
+        {plataforma ? 'Es la entrada para manejar los gimnasios.' : 'El mismo que le diste al gimnasio.'}
+      </Encabezado>
       <input
         className={estilos.correo}
         type="email"

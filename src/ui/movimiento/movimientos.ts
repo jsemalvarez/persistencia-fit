@@ -14,6 +14,8 @@ export type Movimiento = {
   ritmo: [ir: number, frenar: number, volver: number];
   /** Lo que se ve del dibujo: x, y, ancho y alto. El piso está en y = 18. */
   recorte: [number, number, number, number];
+  /** Lo mismo para cuando va chico, en una lista: más cerca, y sin el piso. */
+  recorteChico: [number, number, number, number];
   pies: Parte[];
   /** Cuánto se corre la pierna de atrás, para que se vea. */
   otraPierna: Punto;
@@ -217,12 +219,13 @@ const PARADO = {
 
 /** Cada ejercicio dice cuál es el suyo en ejercicios.movimiento. */
 export const MOVIMIENTOS: Partial<Record<string, Movimiento>> = {
-  sentadilla: { ...PARADO, ...BARRA, postura: sentadilla },
-  'peso-muerto-rumano': { ...PARADO, ...BARRA, postura: pesoMuertoRumano, largoDelBrazo: 1.43 },
+  sentadilla: { ...PARADO, ...BARRA, postura: sentadilla, recorteChico: [-112, -303, 220, 343] },
+  'peso-muerto-rumano': { ...PARADO, ...BARRA, postura: pesoMuertoRumano, recorteChico: [-110, -306, 245, 346], largoDelBrazo: 1.43 },
   prensa: {
     ...PARADO,
     postura: prensa,
     recorte: [-215, -285, 467, 311],
+    recorteChico: [-222, -246, 419, 284],
     otraPierna: [7, -7],
     largoDelBrazo: 1.43,
     detras: [
@@ -238,6 +241,7 @@ export const MOVIMIENTOS: Partial<Record<string, Movimiento>> = {
     postura: curlFemoral,
     ritmo: [0.27, 0.16, 0.4],
     recorte: [-233, -244, 467, 270],
+    recorteChico: [-124, -254, 360, 292],
     otraPierna: [5, -5],
     detras: [
       { parte: 'banco', trazos: [['suave', 'M-34 -54V18M104 -54V18M-60 18H128M-34 -20H104M-56 -58L-76 -96'], ['lleno', caja(-58, -66, 190, 13)]] },
@@ -250,6 +254,7 @@ export const MOVIMIENTOS: Partial<Record<string, Movimiento>> = {
     postura: gemelosDePie,
     ritmo: [0.24, 0.23, 0.38],
     recorte: [-126, -442, 275, 468],
+    recorteChico: [-110, -238, 220, 268],
     pies: ['talon', 'dedos'],
     detras: [
       { parte: 'escalon', trazos: [['suave', 'M-92 18V-436M-82 18V-436M-104 18H-70'], ['lleno', 'M5 18V-18H74V18Z']] },

@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { Encabezado } from '@/ui/Encabezado';
 import { Escena } from '@/ui/Escena';
 import { MarcaGimnasio } from '@/ui/MarcaGimnasio';
-import { gimnasioActual } from './pedido';
+import { MarcaPlataforma } from '@/ui/MarcaPlataforma';
+import { enLaPlataforma, gimnasioActual } from './pedido';
 
 export default async function NoEncontrada() {
   const gimnasio = await gimnasioActual();
-  if (!gimnasio) {
+  if (!gimnasio && !(await enLaPlataforma())) {
     return (
       <Escena>
         <Encabezado titulo="No encontramos este gimnasio">
@@ -17,7 +18,7 @@ export default async function NoEncontrada() {
   }
   return (
     <Escena>
-      <MarcaGimnasio nombre={gimnasio.nombre} />
+      {gimnasio ? <MarcaGimnasio nombre={gimnasio.nombre} /> : <MarcaPlataforma />}
       <Encabezado titulo="Esta página no existe">
         <Link href="/">Ir al inicio</Link>
       </Encabezado>

@@ -13,6 +13,7 @@ const SECCIONES = [
 /** El menú de abajo. La línea de arriba se levanta, encendida, sobre la sección en la que está. */
 export function Menu() {
   const rutaActual = usePathname();
+  if (rutaActual.startsWith('/rutina/')) return null; // está haciendo un ejercicio, o viendo el resumen
   return (
     <nav aria-label="Menú principal" className={estilos.menu}>
       {SECCIONES.map(({ nombre, ruta, icono }) => (

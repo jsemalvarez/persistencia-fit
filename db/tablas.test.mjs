@@ -5,6 +5,7 @@ import { MUSCULOS_DE_PERFIL } from '@/ui/movimiento/cuerpo';
 import { MOVIMIENTOS } from '@/ui/movimiento/movimientos';
 import { conectarComoAdmin, esLocal } from './conexion.mjs';
 import { cargarDemo } from './demo-datos.mjs';
+import { cargarEjercicios } from './ejercicios-datos.mjs';
 
 if (!esLocal(process.env.DATABASE_URL_ADMIN ?? '')) throw new Error('Las pruebas corren solo en la base de esta máquina.');
 
@@ -14,10 +15,10 @@ const NO_CUMPLE = '23514';
 const NO_CORRESPONDE = '23503';
 const ENCIMADAS = '23P01';
 const PARTES = ['rutinas', 'rutina_dias', 'rutina_ejercicios', 'rutina_series'];
-const TABLAS = [...PARTES, 'sesiones', 'planes', 'suscripciones', 'suscripcion_pausas', 'ingresos', 'avisos'];
+const TABLAS = [...PARTES, 'sesiones', 'series', 'planes', 'suscripciones', 'suscripcion_pausas', 'ingresos', 'avisos'];
 
 let db;
-let a; // cada uno: { gimnasio, socio, rutina, dia, ejercicio, planificado, plan, suscripcion }
+let a; // cada uno: { gimnasio, socio, rutina, dia, ejercicio, planificado, sesion, plan, suscripcion }
 let b;
 
 before(async () => {
@@ -41,7 +42,7 @@ async function agregar(tabla, datos) {
   return rows[0].id;
 }
 
-/** Un gimnasio con un socio, un ejercicio propio, una rutina de un día, una sesión con ella, una cuota con una pausa, un ingreso y un aviso. */
+/** Un gimnasio con un socio, un ejercicio propio, una rutina de un día, una sesión abierta con una serie, una cuota con una pausa, un ingreso y un aviso. */
 async function armar(slug) {
   const gimnasio = await agregar('gimnasios', { nombre: slug, slug });
   const socio = await agregar('socios', { gimnasio_id: gimnasio, nombre: 'Ana', apellido: 'Prueba', fecha_alta: '2026-01-01' });
@@ -50,13 +51,14 @@ async function armar(slug) {
   const dia = await agregar('rutina_dias', { gimnasio_id: gimnasio, rutina_id: rutina, orden: 1, nombre: 'Pecho' });
   const planificado = await agregar('rutina_ejercicios', planificar({ gimnasio, dia, ejercicio }));
   await agregar('rutina_series', serie({ gimnasio, planificado }));
-  await agregar('sesiones', { gimnasio_id: gimnasio, socio_id: socio, rutina_dia_id: dia });
+  const sesion = await agregar('sesiones', { gimnasio_id: gimnasio, socio_id: socio, rutina_dia_id: dia });
+  await agregar('series', hacer({ gimnasio, sesion, ejercicio }));
   const plan = await agregar('planes', { gimnasio_id: gimnasio, nombre: 'Mensual', precio: 100, vencimiento: 'mes_desde_alta' });
   const suscripcion = await agregar('suscripciones', suscribir({ gimnasio, socio, plan }));
   await agregar('suscripcion_pausas', { gimnasio_id: gimnasio, suscripcion_id: suscripcion, desde: '2026-01-10', hasta: '2026-01-12' });
   await agregar('ingresos', { gimnasio_id: gimnasio, socio_id: socio });
   await agregar('avisos', { gimnasio_id: gimnasio, texto: 'Un aviso', desde: '2026-01-01' });
-  return { gimnasio, socio, ejercicio, rutina, dia, planificado, plan, suscripcion };
+  return { gimnasio, socio, ejercicio, rutina, dia, planificado, sesion, plan, suscripcion };
 }
 
 const planificar = ({ gimnasio, dia, ejercicio }, cambios) => ({
@@ -64,6 +66,10 @@ const planificar = ({ gimnasio, dia, ejercicio }, cambios) => ({
 });
 const serie = ({ gimnasio, planificado }, cambios) => ({
   gimnasio_id: gimnasio, rutina_ejercicio_id: planificado, numero: 1, reps_min: 8, reps_max: 8, ...cambios,
+});
+const terminada = (cambios) => ({ gimnasio_id: a.gimnasio, inicio: '2026-01-02', fin: '2026-01-02', ...cambios });
+const hacer = ({ gimnasio, sesion, ejercicio }, cambios) => ({
+  gimnasio_id: gimnasio, sesion_id: sesion, ejercicio_id: ejercicio, numero: 1, reps: 8, peso_kg: 60, ...cambios,
 });
 
 const suscribir = ({ gimnasio, socio, plan }, cambios) => ({
@@ -105,6 +111,13 @@ test('un ejercicio común no se repite', async () => {
   await assert.rejects(agregar('ejercicios', comun), { code: REPETIDO });
 });
 
+test('en un gimnasio, un ejercicio no se repite aunque se escriba con otras mayúsculas o sin tildes', async () => {
+  const propio = (gimnasio_id, nombre) => ({ gimnasio_id, nombre, musculo_principal: 'gemelos' });
+  await agregar('ejercicios', propio(a.gimnasio, 'Saltos al cajón'));
+  await agregar('ejercicios', propio(b.gimnasio, 'Saltos al cajón'));
+  await assert.rejects(agregar('ejercicios', propio(a.gimnasio, 'SALTOS al Cajon')), { code: REPETIDO });
+});
+
 for (const tabla of ['ejercicios', ...TABLAS]) {
   test(`la app no puede escribir en ${tabla}`, async () => {
     await comoLaApp(a.gimnasio);
@@ -128,8 +141,9 @@ for (const [que, tabla, datos] of [
   ['un día no puede ser de una rutina de otro gimnasio', 'rutina_dias', () => ({ gimnasio_id: a.gimnasio, rutina_id: b.rutina, orden: 2, nombre: 'X' })],
   ['un ejercicio planificado no puede ser de un día de otro gimnasio', 'rutina_ejercicios', () => planificar({ ...a, dia: b.dia }, { orden: 2 })],
   ['una serie no puede ser de un ejercicio de otro gimnasio', 'rutina_series', () => serie({ ...a, planificado: b.planificado }, { numero: 2 })],
-  ['una sesión no puede ser de un socio de otro gimnasio', 'sesiones', () => ({ gimnasio_id: a.gimnasio, socio_id: b.socio })],
-  ['una sesión no puede ser de un día de otro gimnasio', 'sesiones', () => ({ gimnasio_id: a.gimnasio, socio_id: a.socio, rutina_dia_id: b.dia })],
+  ['una sesión no puede ser de un socio de otro gimnasio', 'sesiones', () => terminada({ socio_id: b.socio })],
+  ['una sesión no puede ser de un día de otro gimnasio', 'sesiones', () => terminada({ socio_id: a.socio, rutina_dia_id: b.dia })],
+  ['una serie hecha no puede ser de una sesión de otro gimnasio', 'series', () => hacer({ ...a, sesion: b.sesion })],
   ['un ingreso no puede ser de un socio de otro gimnasio', 'ingresos', () => ({ gimnasio_id: a.gimnasio, socio_id: b.socio })],
   ['una cuota no puede ser de un socio de otro gimnasio', 'suscripciones', () => suscribir({ ...a, socio: b.socio })],
   ['una cuota no puede ser de un plan de otro gimnasio', 'suscripciones', () => suscribir({ ...a, plan: b.plan })],
@@ -150,11 +164,16 @@ for (const [que, tabla, datos, code = NO_CUMPLE] of [
   ['una rutina que termina antes de empezar', 'rutinas', () => ({ gimnasio_id: a.gimnasio, socio_id: a.socio, dias_por_semana: 3, desde: '2026-02-01', hasta: '2026-01-01', activa: false })],
   ['dos días con el mismo orden', 'rutina_dias', () => ({ gimnasio_id: a.gimnasio, rutina_id: a.rutina, orden: 1, nombre: 'X' }), REPETIDO],
   ['dos ejercicios con el mismo orden', 'rutina_ejercicios', () => planificar(a), REPETIDO],
+  ['el mismo ejercicio dos veces en un día', 'rutina_ejercicios', () => planificar(a, { orden: 2 }), REPETIDO],
   ['cero series', 'rutina_ejercicios', () => planificar(a, { orden: 2, series_objetivo: 0 })],
   ['un máximo de repeticiones menor al mínimo', 'rutina_ejercicios', () => planificar(a, { orden: 2, reps_max: 7 })],
   ['un peso negativo', 'rutina_ejercicios', () => planificar(a, { orden: 2, peso_sugerido_kg: -5 })],
   ['dos veces la misma serie', 'rutina_series', () => serie(a), REPETIDO],
-  ['una sesión que termina antes de empezar', 'sesiones', () => ({ gimnasio_id: a.gimnasio, socio_id: a.socio, inicio: '2026-01-02', fin: '2026-01-01' })],
+  ['una sesión que termina antes de empezar', 'sesiones', () => terminada({ socio_id: a.socio, fin: '2026-01-01' })],
+  ['otra sesión si ya tiene una abierta', 'sesiones', () => ({ gimnasio_id: a.gimnasio, socio_id: a.socio }), REPETIDO],
+  ['dos veces la misma serie hecha', 'series', () => hacer(a), REPETIDO],
+  ['una serie hecha sin repeticiones', 'series', () => hacer(a, { numero: 2, reps: 0 })],
+  ['una serie hecha con cero kilos', 'series', () => hacer(a, { numero: 2, peso_kg: 0 })],
   ['un plan repetido', 'planes', () => ({ gimnasio_id: a.gimnasio, nombre: 'Mensual', precio: 100, vencimiento: 'fin_de_mes' }), REPETIDO],
   ['un plan con un vencimiento que no existe', 'planes', () => ({ gimnasio_id: a.gimnasio, nombre: 'X', precio: 100, vencimiento: 'nunca' })],
   ['un precio negativo', 'suscripciones', () => suscribir(a, { precio: -1 })],
@@ -277,6 +296,16 @@ test('en la demo, la pirámide de la prensa tiene una fila por serie', async () 
      group by j.nombre, e.id`,
   );
   assert.deepEqual(rows, [{ nombre: 'Prensa a 45°', series: 3, reps_min: 8, reps_max: 12, detalle: ['110x12', '120x10', '130x8'] }]);
+});
+
+test('el catálogo común tiene ejercicios para todos los músculos, y cargarlo de nuevo no los repite', async () => {
+  const ids = await cargarEjercicios(db);
+  assert.deepEqual(await cargarEjercicios(db), ids);
+  const { rows } = await db.query(
+    'select unnest(musculos()) as falta except select musculo_principal from ejercicios where gimnasio_id is null and id = any($1)',
+    [Object.values(ids)],
+  );
+  assert.deepEqual(rows, []);
 });
 
 test('en la demo, los cinco ejercicios de piernas tienen su dibujo, y se les ve el músculo que trabajan', async () => {

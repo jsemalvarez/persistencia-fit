@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
-import { gimnasioActual, socioActual } from './pedido';
+import { PLATAFORMA } from '@/comun/plataforma';
+import { enLaPlataforma, gimnasioActual, personaActual } from './pedido';
 import './globals.css';
 
 const oxanium = localFont({
@@ -16,10 +17,10 @@ const saira = localFont({
   variable: '--saira',
 });
 
-// El nombre es el del gimnasio: nuestra marca no aparece en la app.
+// En la app de un gimnasio el nombre es el suyo: nuestra marca no aparece.
 export async function generateMetadata(): Promise<Metadata> {
-  const gimnasio = await gimnasioActual();
-  return { title: gimnasio ? { default: gimnasio.nombre, template: `%s - ${gimnasio.nombre}` } : 'Página no encontrada' };
+  const nombre = (await enLaPlataforma()) ? PLATAFORMA : (await gimnasioActual())?.nombre;
+  return { title: nombre ? { default: nombre, template: `%s - ${nombre}` } : 'Página no encontrada' };
 }
 
 export const viewport: Viewport = {
@@ -28,9 +29,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const socio = await socioActual();
+  const persona = await personaActual();
   return (
-    <html lang="es-AR" data-color={socio?.color ?? 'azul'} className={`${oxanium.variable} ${saira.variable}`}>
+    <html lang="es-AR" data-color={persona?.color ?? 'azul'} className={`${oxanium.variable} ${saira.variable}`}>
       <body>{children}</body>
     </html>
   );

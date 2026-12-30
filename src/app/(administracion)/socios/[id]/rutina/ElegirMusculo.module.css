@@ -1,0 +1,35 @@
+.elegir {
+  --ancho-figura: calc(50% - 1px);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.elegir [role='img'] {
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+.zonas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.zonas button {
+  min-height: 48px;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--luz) 45%, transparent);
+  background: var(--panel);
+  color: var(--texto);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.zonas button[aria-pressed='true'] {
+  border-color: var(--luz);
+  background: color-mix(in srgb, var(--luz) 16%, var(--panel));
+  color: #fff;
+}

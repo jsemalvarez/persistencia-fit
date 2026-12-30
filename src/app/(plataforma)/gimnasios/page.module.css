@@ -1,0 +1,61 @@
+.lista {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 20px;
+  align-items: baseline;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--luz) 33%, transparent);
+  border-left: 4px solid var(--luz);
+  background: var(--panel);
+}
+
+/* El recién creado: el formulario vuelve a la lista con su dirección. */
+.lista li:target {
+  border-color: var(--luz);
+  box-shadow: var(--foco);
+}
+
+.lista h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.lista .socios {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.lista .admin {
+  grid-column: 1 / -1;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.lista a {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  padding: 10px 0;
+  color: var(--luz);
+  font-size: 17px;
+  overflow-wrap: anywhere;
+  text-underline-offset: 4px;
+}
+
+.oculto {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

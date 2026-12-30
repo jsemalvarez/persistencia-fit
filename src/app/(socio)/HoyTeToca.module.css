@@ -44,7 +44,7 @@
   margin: 2px 0 6px;
 }
 
-.texto a {
+.texto :is(a, button) {
   max-width: 160px;
   margin-top: 26px;
 }

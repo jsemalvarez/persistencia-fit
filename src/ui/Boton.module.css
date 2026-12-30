@@ -5,14 +5,20 @@
 }
 
 .boton {
+  display: grid;
+  place-items: center;
   width: 100%;
   min-height: 62px;
-  padding: 0 20px;
+  padding: 6px 20px;
   border: 0;
   background: var(--luz);
   color: var(--sobre-luz);
   font-size: 19px;
   font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
   clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
 }
 
@@ -22,6 +28,9 @@
 }
 
 .texto {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
   min-height: 48px;
   margin: 0 -8px;
   padding: 0 8px;
@@ -31,13 +40,16 @@
   font-size: 17px;
   font-weight: 600;
   text-align: left;
+  text-decoration: none;
   font-variant-numeric: tabular-nums;
 }
 
 .enlace {
   display: grid;
   place-items: center;
+  width: 100%;
   min-height: 54px;
+  padding: 0 20px;
   border: 1px solid var(--luz);
   background: var(--panel);
   color: var(--texto);

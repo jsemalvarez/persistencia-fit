@@ -1,4 +1,5 @@
 // El gimnasio, los socios y todo lo de ellos: ficticios. Salen del prototipo.
+import { cargarEjercicios } from './ejercicios-datos.mjs';
 
 // example.com está reservado para ejemplos: nunca le llega un correo a nadie.
 // vence: cuántos días le quedan a su cuota al cargar la demo. A Lucía ya se le venció.
@@ -8,33 +9,10 @@ const socios = [
   { nombre: 'Lucía', apellido: 'Paz', email: 'lucia@example.com', fechaAlta: '2026-09-01', color: 'violeta', vence: -5 },
 ];
 
-// nombre: [músculo principal, ...secundarios]
-const ejercicios = {
-  'Jalón al pecho': ['espalda', 'biceps'],
-  'Remo con barra': ['espalda', 'lumbares', 'trapecio'],
-  'Remo en polea': ['espalda', 'trapecio'],
-  'Curl con barra': ['biceps', 'antebrazos'],
-  'Elevaciones laterales': ['hombros'],
-  'Press de banca': ['pecho', 'triceps', 'hombros'],
-  'Press inclinado': ['pecho', 'hombros'],
-  'Press militar': ['hombros', 'triceps'],
-  'Tríceps en polea': ['triceps'],
-  'Crunch en polea': ['abdominales'],
-  'Sentadilla con barra': ['cuadriceps', 'gluteos'],
-  'Prensa a 45°': ['cuadriceps', 'gluteos'],
-  'Peso muerto rumano': ['isquiotibiales', 'gluteos'],
-  'Curl femoral': ['isquiotibiales'],
-  'Gemelos de pie': ['gemelos'],
-};
-
-// Los que tienen dibujo en movimiento. Los demás muestran la figura de frente y de espalda.
-const movimientos = {
-  'Sentadilla con barra': 'sentadilla',
-  'Prensa a 45°': 'prensa',
-  'Peso muerto rumano': 'peso-muerto-rumano',
-  'Curl femoral': 'curl-femoral',
-  'Gemelos de pie': 'gemelos-de-pie',
-};
+const equipo = [
+  { rol: 'admin', nombre: 'Carla', apellido: 'Méndez', email: 'carla@example.com' },
+  { rol: 'instructor', nombre: 'Diego', apellido: 'Sosa', email: 'diego@example.com' },
+];
 
 const rutinaDeMartin = {
   diasPorSemana: 3,
@@ -75,6 +53,14 @@ export async function cargarDemo(db) {
      on conflict (slug) do update set nombre = excluded.nombre`,
   );
 
+  for (const { rol, nombre, apellido, email } of equipo) {
+    await db.query(
+      `insert into staff (gimnasio_id, rol, nombre, apellido, email) values ($1, $2, $3, $4, $5)
+       on conflict (gimnasio_id, email) do update set rol = excluded.rol, nombre = excluded.nombre, apellido = excluded.apellido`,
+      [gimnasio, rol, nombre, apellido, email],
+    );
+  }
+
   const idDeSocio = {};
   for (const { nombre, apellido, email, fechaAlta, color } of socios) {
     idDeSocio[email] = await insertar(
@@ -103,16 +89,7 @@ export async function cargarDemo(db) {
     );
   }
 
-  const idDeEjercicio = {};
-  for (const [nombre, [principal, ...secundarios]] of Object.entries(ejercicios)) {
-    idDeEjercicio[nombre] = await insertar(
-      `insert into ejercicios (nombre, musculo_principal, musculos_secundarios, movimiento) values ($1, $2, $3, $4)
-       on conflict (gimnasio_id, nombre) do update
-       set musculo_principal = excluded.musculo_principal, musculos_secundarios = excluded.musculos_secundarios,
-         movimiento = excluded.movimiento`,
-      [nombre, principal, secundarios, movimientos[nombre]],
-    );
-  }
+  const idDeEjercicio = await cargarEjercicios(db);
 
   const martin = idDeSocio['martin@example.com'];
   if ((await db.query('select 1 from rutinas where socio_id = $1 and activa', [martin])).rowCount === 0) {

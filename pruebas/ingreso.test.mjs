@@ -99,7 +99,7 @@ test('con el código que llega, el socio entra y la app lo reconoce', async () =
   assert.match(entrada.cookies[0], /Max-Age=7776000/i); // 90 días
 
   const quien = await llamar(sesion, null, { cookie: entrada.cookie });
-  assert.deepEqual([quien.estado, quien.datos], [200, { socio: { nombre: 'Ana', color: 'verde' } }]);
+  assert.deepEqual([quien.estado, quien.datos], [200, { rol: 'socio', nombre: 'Ana', color: 'verde' }]);
   assert.deepEqual(await enlazados(ana), [ids[0]]);
 });
 
@@ -227,7 +227,7 @@ test('quien es socio de dos gimnasios entra a los dos con el mismo usuario', asy
   await ingresar();
   await pasan(61);
   const enB = await ingresar(ana, { gimnasio: B });
-  assert.equal((await llamar(sesion, null, { cookie: enB.cookie, gimnasio: B })).datos.socio.nombre, 'Ana B');
+  assert.equal((await llamar(sesion, null, { cookie: enB.cookie, gimnasio: B })).datos.nombre, 'Ana B');
   assert.deepEqual((await enlazados(ana)).sort(), [...ids].sort());
   assert.equal((await db.query('select 1 from usuarios where "email" = $1', [ana])).rowCount, 1);
 });
@@ -238,7 +238,7 @@ test('si el gimnasio le pasa el correo a otro socio, entra ese y no el anterior'
   await agregarSocio(ids[0], 'Beto', ana);
   await pasan(61);
   await ingresar();
-  assert.equal((await llamar(sesion, null, { cookie })).datos.socio.nombre, 'Beto');
+  assert.equal((await llamar(sesion, null, { cookie })).datos.nombre, 'Beto');
 });
 
 test('la sesión se renueva con el uso y se corta al borrarla', async () => {

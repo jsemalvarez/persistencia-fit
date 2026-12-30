@@ -11,7 +11,9 @@ try {
   await db.query('begin');
   await cargarDemo(db);
   await db.query('commit');
-  console.log('Listo: Gimnasio Vértice con Martín, que tiene rutina y la cuota al día, y Lucía, sin rutina y con la cuota vencida.');
+  console.log(
+    'Listo: Gimnasio Vértice con su admin, Carla, su instructor, Diego, y dos socios: Martín, con rutina y la cuota al día, y Lucía, sin rutina y con la cuota vencida.',
+  );
 } finally {
   await db.end();
 }

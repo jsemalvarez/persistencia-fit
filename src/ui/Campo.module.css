@@ -1,0 +1,78 @@
+.campo {
+  min-width: 0;
+}
+
+.campo label {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* El borde va en la caja y no en el campo, para que también encierre al final. */
+.caja {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  margin-top: 6px;
+  border: 1px solid color-mix(in srgb, var(--luz) 60%, transparent);
+  background: var(--panel);
+}
+
+.caja:focus-within {
+  box-shadow: var(--foco);
+}
+
+.caja[data-mal] {
+  border-color: var(--contraste);
+}
+
+/* No se puede cambiar acá. */
+.caja:has(:disabled) {
+  border-color: color-mix(in srgb, var(--luz) 25%, transparent);
+}
+
+.caja input:disabled {
+  color: var(--texto-suave);
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+
+.caja input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--texto);
+  font-size: 18px;
+}
+
+.caja input:focus {
+  outline: none;
+}
+
+.caja span {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  padding-right: 14px;
+  color: var(--texto-suave);
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ayuda,
+.error {
+  margin-top: 6px;
+  color: var(--texto-suave);
+  line-height: 1.35;
+}
+
+.error {
+  color: var(--contraste);
+  font-weight: 600;
+}

@@ -2,7 +2,7 @@
 
 App para gimnasios: el socio entrena con su rutina en el celular y el instructor ve la sala en vivo.
 
-Estado: recién empieza. El socio ya puede entrar con su correo y un código, y ver su Inicio: qué día de la rutina le toca, los días que vino en la semana, cómo está su cuota y el último aviso del gimnasio. Desde ahí o desde el menú abre Mi rutina, con los ejercicios de cada día, cuáles ya hizo esta semana y cómo se hace cada ejercicio.
+Estado: recién empieza. El socio ya puede entrar con su correo y un código, y ver su Inicio: qué día de la rutina le toca, los días que vino en la semana, cómo está su cuota y el último aviso del gimnasio. Desde ahí o desde el menú abre Mi rutina, con los ejercicios de cada día, cuáles ya hizo esta semana y cómo se hace cada ejercicio. Ahí entrena: marca cada serie, con el descanso, y al terminar ve el resumen de lo que hizo. El admin del gimnasio entra por el mismo lugar, ve la lista de sus socios, y los crea y edita. En Equipo suma a otros admins y a los instructores. El instructor también entra por ahí y ve la lista de socios. Los dos pueden abrir a un socio y cargarle la rutina: cuántos días por semana y los ejercicios de cada día. El super admin tiene su propia entrada, donde ve los gimnasios y crea otros.
 
 ## Correrlo
 
@@ -21,7 +21,13 @@ npm run dev
 
 Abre en http://vertice.localhost:3100: la primera parte de la dirección dice de qué gimnasio es. La base queda en el puerto 5440 y solo se puede entrar desde la misma máquina.
 
-Para entrar, usá `martin@example.com` o `lucia@example.com`. No sale ningún correo: el código aparece en la consola donde corre `npm run dev`. Para volver a ver el ingreso, abrí una ventana de incógnito.
+Para entrar como socio, usá `martin@example.com` o `lucia@example.com`; como admin del gimnasio, `carla@example.com`; como instructor, `diego@example.com`. No sale ningún correo: el código aparece en la consola donde corre `npm run dev`. Para volver a ver el ingreso, abrí una ventana de incógnito.
+
+El panel del super admin está en http://admin.localhost:3100. Para poder entrar, primero agregate:
+
+```
+npm run db:super-admin -- tu@correo.com Tu nombre
+```
 
 | Comando | Para qué |
 |---|---|
@@ -31,12 +37,14 @@ Para entrar, usá `martin@example.com` o `lucia@example.com`. No sale ningún co
 | `npm run db:subir` | Prender la base |
 | `npm run db:bajar` | Apagar la base, sin perder los datos |
 | `npm run db:migrar` | Crear las tablas que falten |
-| `npm run db:demo` | Cargar el gimnasio y los socios ficticios, con todo lo suyo. Si pasaron los días, corrido de nuevo pone al día las cuotas, los ingresos, las sesiones y los avisos |
-| `npm run probar` | Probar los permisos de la base, el ingreso y lo que calcula el Inicio. Necesita la base prendida |
+| `npm run db:ejercicios` | Cargar los ejercicios comunes a todos los gimnasios, o ponerlos al día. La demo ya los trae |
+| `npm run db:demo` | Cargar el gimnasio, su admin y los socios ficticios, con todo lo suyo. Si pasaron los días, corrido de nuevo pone al día las cuotas, los ingresos, las sesiones y los avisos |
+| `npm run db:super-admin` | Agregar un super admin, con su correo y su nombre |
+| `npm run probar` | Probar los permisos de la base, el ingreso, el panel, el entrenamiento y lo que calcula el Inicio. Necesita la base prendida |
 
 ## Carpetas
 
-- `src/app`: las pantallas. Las del socio, que comparten el menú de abajo, están en `(socio)`. Los colores y medidas de toda la app están en `globals.css`.
+- `src/app`: las pantallas. Las del socio, que comparten el menú de abajo, están en `(socio)`; las del admin del gimnasio, en `(administracion)`, y las del super admin, en `(plataforma)`. Los colores y medidas de toda la app están en `globals.css`.
 - `src/app/api`: la API. La usan las pantallas, y más adelante las apps de Android y iOS.
 - `src/servidor`: lo que hay detrás de la API. Es la única carpeta que sabe qué base se usa y cómo se mandan los correos.
 - `src/ui`: las piezas que comparten las pantallas. En `movimiento` está la figura que hace el ejercicio.

@@ -83,3 +83,47 @@
   stroke: #fff;
   stroke-width: 2;
 }
+
+/* En una lista: la línea tiene siempre el mismo grueso en la pantalla, sea cual sea el recorte. */
+.chico {
+  height: 100%;
+  overflow: hidden;
+}
+
+.chico path {
+  vector-effect: non-scaling-stroke;
+}
+
+.chico .borde {
+  stroke-opacity: 0.9;
+  stroke-width: 2.4;
+}
+
+.chico .apoyo {
+  stroke: none;
+}
+
+.chico .principal > :first-child {
+  stroke-opacity: 0.35;
+  stroke-width: 4;
+}
+
+.chico .principal > :nth-child(2) {
+  display: none;
+}
+
+.chico .principal > :last-child {
+  stroke-width: 0.8;
+}
+
+.chico .fuerte {
+  stroke-width: 1.2;
+}
+
+.chico .suave {
+  stroke-width: 0.8;
+}
+
+.chico :is(.lleno, .punta) {
+  stroke-width: 1;
+}

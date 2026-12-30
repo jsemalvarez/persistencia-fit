@@ -1,0 +1,91 @@
+.opciones {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opciones legend {
+  padding: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.opciones label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--luz) 35%, transparent);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.opciones label:has(:checked) {
+  border-color: var(--luz);
+  background: color-mix(in srgb, var(--luz) 10%, var(--panel));
+}
+
+.opciones label:has(:focus-visible) {
+  box-shadow: var(--foco);
+}
+
+.opciones label[data-mal] {
+  border-color: var(--contraste);
+}
+
+.opciones:disabled label {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.opciones input {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--texto-suave);
+  border-radius: 50%;
+  appearance: none;
+  cursor: inherit;
+}
+
+.opciones input:checked {
+  border-color: var(--luz);
+}
+
+.opciones input:checked::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--luz);
+}
+
+/* El foco se ve en todo el recuadro. */
+.opciones input:focus-visible {
+  outline: none;
+}
+
+.opciones span {
+  color: var(--texto-suave);
+  line-height: 1.35;
+}
+
+.opciones b {
+  display: block;
+  color: var(--texto);
+  font-size: 17px;
+}
+
+.error {
+  color: var(--contraste);
+  font-weight: 600;
+  line-height: 1.35;
+}
