@@ -1,17 +1,17 @@
 // El gimnasio, los socios y todo lo de ellos: ficticios. Salen del prototipo.
 import { cargarEjercicios } from './ejercicios-datos.mjs';
 
-// example.com está reservado para ejemplos: nunca le llega un correo a nadie.
+// Cada uno entra con su correo: ver cargarDemo.
 // vence: cuántos días le quedan a su cuota al cargar la demo. A Lucía ya se le venció.
 const socios = [
-  { nombre: 'Martín', apellido: 'Ferreyra', email: 'martin@example.com', fechaAlta: '2026-04-14', color: 'azul', vence: 17 },
+  { nombre: 'Martín', apellido: 'Ferreyra', usuario: 'martin', fechaAlta: '2026-04-14', color: 'azul', vence: 17 },
   // Lucía queda sin rutina a propósito, para ver qué muestra la app en ese caso.
-  { nombre: 'Lucía', apellido: 'Paz', email: 'lucia@example.com', fechaAlta: '2026-09-01', color: 'violeta', vence: -5 },
+  { nombre: 'Lucía', apellido: 'Paz', usuario: 'lucia', fechaAlta: '2026-09-01', color: 'violeta', vence: -5 },
 ];
 
 const equipo = [
-  { rol: 'admin', nombre: 'Carla', apellido: 'Méndez', email: 'carla@example.com' },
-  { rol: 'instructor', nombre: 'Diego', apellido: 'Sosa', email: 'diego@example.com' },
+  { rol: 'admin', nombre: 'Carla', apellido: 'Méndez', usuario: 'carla' },
+  { rol: 'instructor', nombre: 'Diego', apellido: 'Sosa', usuario: 'diego' },
 ];
 
 const rutinaDeMartin = {
@@ -44,8 +44,14 @@ const rutinaDeMartin = {
   },
 };
 
-/** Carga todo. Si ya estaba, lo actualiza; la rutina no. Las cuotas, los ingresos, las sesiones y los avisos vuelven a empezar, con fechas de estos días. */
-export async function cargarDemo(db) {
+// example.com está reservado para ejemplos: nunca le llega un correo a nadie.
+const deEjemplo = (usuario) => `${usuario}@example.com`;
+
+/**
+ * Carga todo. Si ya estaba, lo actualiza; la rutina no. Las cuotas, los ingresos, las sesiones y los avisos vuelven a empezar, con fechas de estos días.
+ * En stage los correos se mandan de verdad, así que ahí se le dice cuál es el de cada uno.
+ */
+export async function cargarDemo(db, correoDe = deEjemplo) {
   const insertar = async (sql, valores) => (await db.query(`${sql} returning id`, valores)).rows[0].id;
 
   const gimnasio = await insertar(
@@ -53,21 +59,21 @@ export async function cargarDemo(db) {
      on conflict (slug) do update set nombre = excluded.nombre`,
   );
 
-  for (const { rol, nombre, apellido, email } of equipo) {
+  for (const { rol, nombre, apellido, usuario } of equipo) {
     await db.query(
       `insert into staff (gimnasio_id, rol, nombre, apellido, email) values ($1, $2, $3, $4, $5)
        on conflict (gimnasio_id, email) do update set rol = excluded.rol, nombre = excluded.nombre, apellido = excluded.apellido`,
-      [gimnasio, rol, nombre, apellido, email],
+      [gimnasio, rol, nombre, apellido, correoDe(usuario)],
     );
   }
 
   const idDeSocio = {};
-  for (const { nombre, apellido, email, fechaAlta, color } of socios) {
-    idDeSocio[email] = await insertar(
+  for (const { nombre, apellido, usuario, fechaAlta, color } of socios) {
+    idDeSocio[usuario] = await insertar(
       `insert into socios (gimnasio_id, nombre, apellido, email, fecha_alta, color) values ($1, $2, $3, $4, $5, $6)
        on conflict (gimnasio_id, email) do update
        set nombre = excluded.nombre, apellido = excluded.apellido, fecha_alta = excluded.fecha_alta, color = excluded.color`,
-      [gimnasio, nombre, apellido, email, fechaAlta, color],
+      [gimnasio, nombre, apellido, correoDe(usuario), fechaAlta, color],
     );
   }
 
@@ -77,9 +83,9 @@ export async function cargarDemo(db) {
        set nombre = excluded.nombre, precio = excluded.precio, vencimiento = excluded.vencimiento, activo = true`,
     [gimnasio],
   );
-  for (const { email, vence } of socios) {
-    await db.query('delete from pagos where suscripcion_id in (select id from suscripciones where socio_id = $1)', [idDeSocio[email]]);
-    await db.query('delete from suscripciones where socio_id = $1', [idDeSocio[email]]);
+  for (const { usuario, vence } of socios) {
+    await db.query('delete from pagos where suscripcion_id in (select id from suscripciones where socio_id = $1)', [idDeSocio[usuario]]);
+    await db.query('delete from suscripciones where socio_id = $1', [idDeSocio[usuario]]);
     const cuota = await insertar(
       `insert into suscripciones (gimnasio_id, socio_id, plan_id, desde, hasta, precio)
        select g.id, $2, p.id, h.hasta - interval '1 month', h.hasta, p.precio
@@ -87,20 +93,20 @@ export async function cargarDemo(db) {
        join gimnasios g on g.id = p.gimnasio_id
        cross join lateral (select (now() at time zone g.zona_horaria)::date + $3::int as hasta) h
        where p.id = $1`,
-      [plan, idDeSocio[email], vence],
+      [plan, idDeSocio[usuario], vence],
     );
     await db.query(
       `insert into pagos (gimnasio_id, suscripcion_id, fecha, monto, medio, cargado_por)
        select s.gimnasio_id, s.id, s.desde, s.precio, 'efectivo', a.id
-       from suscripciones s join staff a on a.gimnasio_id = s.gimnasio_id and a.email = 'carla@example.com'
+       from suscripciones s join staff a on a.gimnasio_id = s.gimnasio_id and a.email = $2
        where s.id = $1`,
-      [cuota],
+      [cuota, correoDe('carla')],
     );
   }
 
   const idDeEjercicio = await cargarEjercicios(db);
 
-  const martin = idDeSocio['martin@example.com'];
+  const martin = idDeSocio.martin;
   if ((await db.query('select 1 from rutinas where socio_id = $1 and activa', [martin])).rowCount === 0) {
     await cargarRutina(db, insertar, gimnasio, martin, idDeEjercicio);
   }
@@ -119,11 +125,11 @@ export async function cargarDemo(db) {
       [martin, diasAtras, orden],
     );
   }
-  for (const [email, diasAtras] of [['martin@example.com', 3], ['martin@example.com', 1], ['lucia@example.com', 1]]) {
+  for (const [usuario, diasAtras] of [['martin', 3], ['martin', 1], ['lucia', 1]]) {
     await db.query(
       `insert into ingresos (gimnasio_id, socio_id, entro_en)
        select g.id, $1, ${momento('18:05')} from gimnasios g where g.id = $3`,
-      [idDeSocio[email], diasAtras, gimnasio],
+      [idDeSocio[usuario], diasAtras, gimnasio],
     );
   }
 

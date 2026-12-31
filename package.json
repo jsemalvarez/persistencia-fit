@@ -14,6 +14,9 @@
     "db:ejercicios": "node --env-file=.env db/ejercicios.mjs",
     "db:demo": "node --env-file=.env db/demo.mjs",
     "db:super-admin": "node --env-file=.env db/super-admin.mjs",
+    "stage:migrar": "node --env-file=.env.stage db/migrar.mjs",
+    "stage:demo": "node --env-file=.env.stage db/demo.mjs",
+    "stage:super-admin": "node --env-file=.env.stage db/super-admin.mjs",
     "probar": "node --env-file=.env --import ./pruebas/alias.mjs --test \"db/*.test.mjs\" \"pruebas/*.test.mjs\""
   },
   "dependencies": {

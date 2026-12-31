@@ -48,6 +48,7 @@ npm run db:super-admin -- tu@correo.com Tu nombre
 | `npm run db:ejercicios` | Cargar los ejercicios comunes a todos los gimnasios, o ponerlos al día. La demo ya los trae |
 | `npm run db:demo` | Cargar el gimnasio, su admin y los socios ficticios, con todo lo suyo. Si pasaron los días, corrido de nuevo pone al día las cuotas, los ingresos, las sesiones y los avisos |
 | `npm run db:super-admin` | Agregar un super admin, con su correo y su nombre |
+| `npm run stage:migrar`, `stage:demo` y `stage:super-admin` | Lo mismo que los `db:`, en la base de stage. Usan `.env.stage`, que se arma como el `.env` y tampoco se sube |
 | `npm run probar` | Probar los permisos de la base, el ingreso, el panel, el entrenamiento y lo que calcula el Inicio. Necesita la base prendida |
 
 ## Carpetas

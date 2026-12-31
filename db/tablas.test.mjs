@@ -1,5 +1,6 @@
 // Prueba las tablas de la rutina, las sesiones, las cuotas, los ingresos y los avisos contra la base local. Todo lo que escribe se deshace al terminar.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { MUSCULOS_DE_PERFIL } from '@/ui/movimiento/cuerpo';
 import { MOVIMIENTOS } from '@/ui/movimiento/movimientos';
@@ -243,6 +244,40 @@ test('la demo se puede cargar dos veces: Martín queda con su rutina y Lucía si
     { socio: 'Martín', orden: 2, dia: 'Pecho y tríceps', ejercicios: 5, series: 15 },
     { socio: 'Martín', orden: 3, dia: 'Piernas', ejercicios: 5, series: 17 },
   ]);
+});
+
+test('en stage, cada uno de la demo entra con el correo que le toca, y a nadie le queda uno de ejemplo', async () => {
+  await db.query("update gimnasios set slug = 'otro' where slug = 'vertice'");
+  await cargarDemo(db, (usuario) => `ana+${usuario}@correo.com`);
+  const { rows } = await db.query(
+    `select email from (select gimnasio_id, email from socios union all select gimnasio_id, email from staff) t
+     join gimnasios g on g.id = t.gimnasio_id and g.slug = 'vertice' order by email`,
+  );
+  assert.deepEqual(rows.map(({ email }) => email), ['ana+carla@correo.com', 'ana+diego@correo.com', 'ana+lucia@correo.com', 'ana+martin@correo.com']);
+  assert.equal((await db.query("select from pagos p join staff s on s.id = p.cargado_por where s.email = 'ana+carla@correo.com'")).rowCount, 2);
+});
+
+test('la API de Supabase no puede leer ni ejecutar nada, ni lo que se cree después', async () => {
+  // Así viene un proyecto nuevo: esos roles existen y tienen permiso sobre todo.
+  await db.query('create role anon');
+  for (const que of ['tables', 'sequences', 'functions']) {
+    await db.query(`grant all on all ${que} in schema public to anon`);
+    await db.query(`alter default privileges in schema public grant all on ${que} to anon`);
+  }
+  const puede = async (tabla, funcion) =>
+    (await db.query("select has_table_privilege('anon', $1, 'select') as leer, has_function_privilege('anon', $2, 'execute') as ejecutar", [tabla, funcion])).rows[0];
+  assert.deepEqual(await puede('socios', 'crear_socio(text, text, text)'), { leer: true, ejecutar: true });
+
+  await db.query(await readFile(new URL('./cerrar-api.sql', import.meta.url), 'utf8'));
+  await db.query('create table nueva (id int)');
+  await db.query("create function nueva() returns int language sql as 'select 1'");
+  await db.query('revoke execute on function nueva() from public'); // como hacen todas las migraciones
+  assert.deepEqual(await puede('socios', 'crear_socio(text, text, text)'), { leer: false, ejecutar: false });
+  assert.deepEqual(await puede('nueva', 'nueva()'), { leer: false, ejecutar: false });
+
+  // Tampoco llega a las funciones que Postgres le deja ejecutar a cualquiera. La app sí.
+  const { rows } = await db.query("select r as rol, has_schema_privilege(r, 'public', 'usage') as llega from unnest(array['anon', 'persistencia_app']) r");
+  assert.deepEqual(rows, [{ rol: 'anon', llega: false }, { rol: 'persistencia_app', llega: true }]);
 });
 
 test('en la demo, Martín ya hizo los dos primeros días, una sola vez cada uno', async () => {

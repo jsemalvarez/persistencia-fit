@@ -2,11 +2,25 @@
 
 -- Si le cambian algo, su entrenamiento pasa a tener una copia del día, que usa solo él. No tiene orden: en la rutina no se ve.
 -- plan_id es el día que sigue: esa copia o, si nadie le tocó nada, el de la rutina.
+-- Desde Postgres 17.12 no se agrega una columna calculada si una función recibe la fila entera: se saca y se vuelve a crear, igual que en la 0018.
+drop function sigue_en_pie(sesiones);
 alter table sesiones
   add column dia_de_hoy_id uuid,
   add foreign key (dia_de_hoy_id, gimnasio_id) references rutina_dias (id, gimnasio_id),
   add column plan_id uuid generated always as (coalesce(dia_de_hoy_id, rutina_dia_id)) stored;
 create index on sesiones (dia_de_hoy_id);
+
+create function sigue_en_pie(cual sesiones) returns boolean
+language sql stable set search_path = ''
+return exists (
+  select from public.rutina_dias d join public.rutinas r on r.id = d.rutina_id
+  where d.id = cual.rutina_dia_id and d.orden is not null and r.activa
+) and now() - interval '4 hours' < greatest(
+  cual.inicio,
+  (select max(h.registrada_en) from public.series h where h.sesion_id = cual.id)
+);
+revoke execute on function sigue_en_pie(sesiones) from public;
+grant execute on function sigue_en_pie(sesiones) to persistencia_app;
 
 -- Se llenan solo en esas copias: a cuál reemplaza y quién lo cambió, y quién ajustó la carga.
 alter table rutina_ejercicios

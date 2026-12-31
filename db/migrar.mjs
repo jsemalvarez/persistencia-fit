@@ -7,6 +7,7 @@ const db = await conectarComoAdmin();
 
 try {
   await db.query('select pg_advisory_lock(5440)'); // para que no corran dos a la vez
+  await db.query(await readFile(new URL('./cerrar-api.sql', import.meta.url), 'utf8')); // antes de crear nada
   await db.query(`create table if not exists migraciones (
     nombre text primary key,
     aplicada_en timestamptz not null default now()
@@ -34,7 +35,8 @@ try {
   // La contraseña con la que entra la app sale del .env, no de las migraciones.
   if (process.env.DATABASE_URL) {
     const { username, password } = new URL(process.env.DATABASE_URL);
-    if (username === 'persistencia_app' && password) {
+    // En Supabase, el usuario lleva el proyecto atrás: persistencia_app.abcd
+    if (username.split('.')[0] === 'persistencia_app' && password) {
       await db.query(`alter role persistencia_app login password ${db.escapeLiteral(decodeURIComponent(password))}`);
     }
   }

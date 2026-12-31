@@ -1,10 +1,11 @@
 import { DatabaseError, Pool, type PoolClient } from 'pg';
 import { delEntorno } from '@/servidor/entorno';
+import { conexion } from './conexion.mjs';
 
 // En desarrollo, Next vuelve a cargar los archivos al editarlos: así no quedan conexiones abiertas de más.
 const memoria = globalThis as { base?: Pool };
 
-export const base = (memoria.base ??= new Pool({ connectionString: delEntorno('DATABASE_URL'), max: 5 }));
+export const base = (memoria.base ??= new Pool({ ...conexion(delEntorno('DATABASE_URL')), max: 5 }));
 
 type Tarea<T> = (db: PoolClient) => Promise<T>;
 

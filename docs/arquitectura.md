@@ -218,7 +218,8 @@ Detalles:
 - Avisar que un correo no está cargado deja averiguar quién es socio, por eso hay límites. [Supuesto] Por hora: 5 códigos por socio y 50 correos desconocidos por conexión. El segundo es alto porque en el gimnasio todos salen por el mismo wifi.
 - [Supuesto] Si el gimnasio le pasa un correo a otro socio, entra el nuevo y el anterior deja de poder.
 - [Supuesto] En un mismo gimnasio, un correo es de un solo socio: con el correo solo no se sabría quién entra. Ver la pregunta 9.
-- Para producción hace falta un servicio de envío de correos. Mientras tanto, el código aparece en la consola.
+- El correo sale con el nombre del gimnasio. [Supuesto] El código va también en el asunto, así se lee en la notificación sin abrirlo.
+- En desarrollo no se manda nada: el código aparece en la consola.
 - Al publicar hay que revisar dos cosas: que el servidor informe bien la dirección de quien se conecta (de eso depende el límite por conexión) y que el plan gratis permita un subdominio por gimnasio.
 - El personal del gimnasio entra por acá mismo: la app reconoce qué es cada uno por su correo.
 - El socio cierra su sesión desde su Perfil, y el equipo, arriba a la derecha del panel. Se cierra solo en ese navegador.
@@ -724,19 +725,23 @@ Límites gratis consultados el 23/12/2026. Cambian seguido: revisarlos antes de 
 | Firebase (Spark) | Firestore: 1 GB, 50.000 lecturas y 20.000 escrituras por día | No es relacional; el ingreso con enlace manda 5 correos por día y no trae código de 6 números; publicar Next.js ahí pide el plan Blaze, con tarjeta |
 | AWS Amplify | Hasta USD 200 de crédito por 6 meses, solo para cuentas nuevas | Al vencer se suspende la cuenta si no se pasa al plan pago; DynamoDB tampoco es relacional |
 | Neon (Postgres) | 1 GB y 100 horas de cómputo por mes, sin tarjeta | Si se pasa, se suspende hasta el mes siguiente. Falta confirmar en sus términos el uso comercial |
-| Supabase (Postgres) | 2 proyectos activos; los pausados no cuentan | Al 28/12/2026 queda lugar para uno, y stage y producción son dos. Se pausa con poca actividad en 7 días |
+| Supabase (Postgres) | 2 proyectos activos; los pausados no cuentan | Al 31/12/2026, la base de stage ocupa el último lugar: falta ver dónde va la de producción. Se pausa con poca actividad en 7 días |
 
 Las 26 tablas están relacionadas entre sí, así que pasar de Firestore o DynamoDB a Postgres obliga a rehacer datos, consultas y permisos, aunque el código esté en capas. De Postgres a Postgres se copia la base.
 
 Cómo seguimos:
 - [OK] Postgres en Docker mientras se desarrolla.
 - [OK] Para stage y para publicar: Supabase.
-- [Supuesto] De Supabase se usa solo la base. Su API pública se apaga: a los datos se entra únicamente por nuestra capa.
+- [OK] La base de stage es `persistencia-fit-stage`, en San Pablo. Tiene solo datos ficticios.
+- [Supuesto] De Supabase se usa solo la base. Su API pública se cierra antes de crear las tablas: a los datos se entra únicamente por nuestra capa.
+- Hacia Supabase la conexión va siempre cifrada, y la app revisa su certificado: si del otro lado hay otro, no se conecta.
+- En stage los correos se mandan de verdad. Por eso los usuarios ficticios no usan los de ejemplo: a cada uno le toca una variante del correo de quien prueba, que se escribe en su máquina y no en el repo.
 - Probado con la versión de Postgres que usa Supabase: las tablas, los datos de la demo y los recorridos de la app andan sin cambios.
 - [OK] Las pantallas no conocen al proveedor: hablan con una capa propia, y una sola carpeta sabe qué base hay detrás.
 - [OK] Esa capa se expone como una API, para que la PWA y después las apps de Android y iOS usen la misma.
 - [OK] El ingreso con código, con Better Auth: guarda los usuarios en nuestra base, así se mudan con ella.
-- [Falta OK] Los correos, con Resend (3.000 por mes y 100 por día gratis).
+- [OK] Los correos de stage, con Resend (3.000 por mes y 100 por día gratis, que se comparten con otros proyectos). Dicen que son de stage en el remitente, en el asunto y adentro.
+- [Falta OK] Los correos de producción: con qué servicio y desde qué dominio.
 - [Falta OK] Para publicar la app, Netlify: su plan gratis permite uso comercial (300 créditos por mes; cada publicación gasta 15). El plan gratis de Vercel es solo para uso no comercial.
 
 ## Fuera de la demo
