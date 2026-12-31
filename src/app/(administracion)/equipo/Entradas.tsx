@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { AVISOS } from '@/app/Formulario';
 import { mandar } from '@/app/mandar';
+import { SeccionDelPanel } from '@/app/Panel';
 import { fechaCorta } from '@/comun/fecha';
 import type { EntradaAutorizada } from '@/servidor/entrada';
 import { Aviso } from '@/ui/Aviso';
@@ -17,15 +18,12 @@ export function Entradas({ entradas }: { entradas: EntradaAutorizada[] }) {
   const [abierta, abrir] = useState<EntradaAutorizada | 'nueva' | null>(null);
 
   return (
-    <section className={estilos.entradas}>
-      <div className={estilos.titulo}>
-        <div>
-          <h2>Entrada</h2>
-          <p>La tablet o la compu que lee los pases en la puerta</p>
-        </div>
-        <BotonBorde onClick={() => abrir('nueva')}>Usar este equipo</BotonBorde>
-      </div>
-      <ul>
+    <SeccionDelPanel
+      titulo="Entrada"
+      detalle="La tablet o la compu que lee los pases en la puerta"
+      accion={<BotonBorde onClick={() => abrir('nueva')}>Usar este equipo</BotonBorde>}
+    >
+      <ul className={estilos.entradas}>
         {entradas.map((entrada) => (
           <li key={entrada.id}>
             <p>{describir(entrada)}</p>
@@ -58,7 +56,7 @@ export function Entradas({ entradas }: { entradas: EntradaAutorizada[] }) {
           alCerrar={() => abrir(null)}
         />
       )}
-    </section>
+    </SeccionDelPanel>
   );
 }
 

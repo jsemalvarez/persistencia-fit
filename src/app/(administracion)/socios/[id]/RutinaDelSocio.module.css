@@ -33,6 +33,12 @@
   gap: 10px;
 }
 
+/* Uno al lado del otro. Si no entran, cada uno ocupa su renglón. */
+.acciones a {
+  flex: 1 0 auto;
+  width: auto;
+}
+
 .rutina .dias {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));

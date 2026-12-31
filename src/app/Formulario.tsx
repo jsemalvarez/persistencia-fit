@@ -20,11 +20,13 @@ type Opciones<C extends string, R> = {
   guardar: (datos: Record<C, string>) => Promise<Respuesta<R>>;
   /** Los motivos del servidor que se corrigen en un campo. Los demás van en un aviso. */
   rechazos?: Record<string, Partial<Record<C, string>>>;
+  /** Los que solo tiene este formulario y van en un aviso. */
+  avisos?: Record<string, DatosAviso>;
   alGuardar: (resultado: R) => void;
 };
 
 /** Lo que tienen en común los formularios: guardar lo escrito, revisarlo, mandarlo y decir qué hay que corregir. */
-export function useFormulario<C extends string, R>({ inicial, limpiar, revisar, guardar, rechazos = {}, alGuardar }: Opciones<C, R>) {
+export function useFormulario<C extends string, R>({ inicial, limpiar, revisar, guardar, rechazos = {}, avisos, alGuardar }: Opciones<C, R>) {
   const [datos, setDatos] = useState(inicial);
   const [errores, setErrores] = useState<Partial<Record<C, string>>>({});
   const [motivo, setMotivo] = useState<string | null>(null);
@@ -63,6 +65,7 @@ export function useFormulario<C extends string, R>({ inicial, limpiar, revisar, 
   }
 
   return {
+    datos,
     escribir,
     /** Lo que necesita cada <Campo>. */
     de: (campo: C) => ({
@@ -75,7 +78,7 @@ export function useFormulario<C extends string, R>({ inicial, limpiar, revisar, 
       autoComplete: 'off',
     }),
     /** Lo que necesita el <Formulario>. */
-    formulario: { referencia: formulario, accion, ocupado, aviso: motivo && !guardando ? (AVISOS[motivo] ?? AVISOS.falla) : null },
+    formulario: { referencia: formulario, accion, ocupado, aviso: motivo && !guardando ? (avisos?.[motivo] ?? AVISOS[motivo] ?? AVISOS.falla) : null },
   };
 }
 

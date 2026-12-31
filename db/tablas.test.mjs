@@ -15,7 +15,7 @@ const NO_CUMPLE = '23514';
 const NO_CORRESPONDE = '23503';
 const ENCIMADAS = '23P01';
 const PARTES = ['rutinas', 'rutina_dias', 'rutina_ejercicios', 'rutina_series'];
-const TABLAS = [...PARTES, 'sesiones', 'series', 'planes', 'suscripciones', 'suscripcion_pausas', 'dispositivos', 'ingresos', 'avisos'];
+const TABLAS = [...PARTES, 'sesiones', 'series', 'planes', 'suscripciones', 'suscripcion_pausas', 'pagos', 'dispositivos', 'ingresos', 'avisos'];
 
 let db;
 let a; // cada uno: { gimnasio, socio, rutina, dia, ejercicio, planificado, sesion, plan, suscripcion }
@@ -42,7 +42,7 @@ async function agregar(tabla, datos) {
   return rows[0].id;
 }
 
-/** Un gimnasio con un socio, un ejercicio propio, una rutina de un día, una sesión abierta con una serie, una cuota con una pausa, un ingreso y un aviso. */
+/** Un gimnasio con un socio, un ejercicio propio, una rutina de un día, una sesión abierta con una serie, una cuota con una pausa y un pago, un ingreso y un aviso. */
 async function armar(slug) {
   const gimnasio = await agregar('gimnasios', { nombre: slug, slug });
   const socio = await agregar('socios', { gimnasio_id: gimnasio, nombre: 'Ana', apellido: 'Prueba', fecha_alta: '2026-01-01' });
@@ -57,10 +57,11 @@ async function armar(slug) {
   const suscripcion = await agregar('suscripciones', suscribir({ gimnasio, socio, plan }));
   await agregar('suscripcion_pausas', { gimnasio_id: gimnasio, suscripcion_id: suscripcion, desde: '2026-01-10', hasta: '2026-01-12' });
   const admin = await agregar('staff', { gimnasio_id: gimnasio, rol: 'admin', nombre: 'Carla', apellido: 'Prueba', email: 'carla@example.com' });
+  await agregar('pagos', pagar({ gimnasio, suscripcion, admin }));
   const entrada = await agregar('dispositivos', { gimnasio_id: gimnasio, tipo: 'entrada', clave: `clave de ${slug}`, autorizado_por: admin });
   await agregar('ingresos', { gimnasio_id: gimnasio, socio_id: socio, dispositivo_id: entrada });
   await agregar('avisos', { gimnasio_id: gimnasio, texto: 'Un aviso', desde: '2026-01-01' });
-  return { gimnasio, socio, ejercicio, rutina, dia, planificado, sesion, plan, suscripcion, entrada };
+  return { gimnasio, socio, ejercicio, rutina, dia, planificado, sesion, plan, suscripcion, admin, entrada };
 }
 
 const planificar = ({ gimnasio, dia, ejercicio }, cambios) => ({
@@ -78,6 +79,10 @@ const suscribir = ({ gimnasio, socio, plan }, cambios) => ({
   gimnasio_id: gimnasio, socio_id: socio, plan_id: plan, desde: '2026-01-01', hasta: '2026-02-01', precio: 100, ...cambios,
 });
 const pausar = ({ gimnasio, suscripcion }, desde, hasta = null) => ({ gimnasio_id: gimnasio, suscripcion_id: suscripcion, desde, hasta });
+
+const pagar = ({ gimnasio, suscripcion, admin }, cambios) => ({
+  gimnasio_id: gimnasio, suscripcion_id: suscripcion, fecha: '2026-01-01', monto: 100, medio: 'efectivo', cargado_por: admin, ...cambios,
+});
 
 /** Desde acá, los permisos son los de la app, parada en ese gimnasio. */
 async function comoLaApp(gimnasio) {
@@ -181,6 +186,11 @@ for (const [que, tabla, datos, code = NO_CUMPLE] of [
   ['un plan con un vencimiento que no existe', 'planes', () => ({ gimnasio_id: a.gimnasio, nombre: 'X', precio: 100, vencimiento: 'nunca' })],
   ['un precio negativo', 'suscripciones', () => suscribir(a, { precio: -1 })],
   ['una cuota que vence antes de empezar', 'suscripciones', () => suscribir(a, { hasta: '2025-12-31' })],
+  ['una cuota quitada sin saber quién', 'suscripciones', () => suscribir(a, { quitada_en: '2026-01-02' })],
+  ['una cuota quitada por alguien de otro gimnasio', 'suscripciones', () => suscribir(a, { quitada_en: '2026-01-02', quitada_por: b.admin }), NO_CORRESPONDE],
+  ['un pago negativo', 'pagos', () => pagar(a, { monto: -1 })],
+  ['un pago con algo que no existe', 'pagos', () => pagar(a, { medio: 'cheque' })],
+  ['un pago de la cuota de otro gimnasio', 'pagos', () => pagar(a, { suscripcion_id: b.suscripcion }), NO_CORRESPONDE],
   ['un aviso en blanco', 'avisos', () => ({ gimnasio_id: a.gimnasio, texto: ' ', desde: '2026-01-01' })],
   ['un aviso que termina antes de empezar', 'avisos', () => ({ gimnasio_id: a.gimnasio, texto: 'X', desde: '2026-01-02', hasta: '2026-01-01' })],
   ['una pausa que termina antes de empezar', 'suscripcion_pausas', () => pausar(a, '2026-01-20', '2026-01-19')],

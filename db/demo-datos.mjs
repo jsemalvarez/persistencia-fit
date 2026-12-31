@@ -73,12 +73,14 @@ export async function cargarDemo(db) {
 
   const plan = await insertar(
     `insert into planes (gimnasio_id, nombre, precio, vencimiento) values ($1, 'Mensual', 40000, 'mes_desde_alta')
-     on conflict (gimnasio_id, nombre) do update set precio = excluded.precio, vencimiento = excluded.vencimiento`,
+     on conflict (gimnasio_id, para_comparar(nombre)) do update
+       set nombre = excluded.nombre, precio = excluded.precio, vencimiento = excluded.vencimiento, activo = true`,
     [gimnasio],
   );
   for (const { email, vence } of socios) {
+    await db.query('delete from pagos where suscripcion_id in (select id from suscripciones where socio_id = $1)', [idDeSocio[email]]);
     await db.query('delete from suscripciones where socio_id = $1', [idDeSocio[email]]);
-    await db.query(
+    const cuota = await insertar(
       `insert into suscripciones (gimnasio_id, socio_id, plan_id, desde, hasta, precio)
        select g.id, $2, p.id, h.hasta - interval '1 month', h.hasta, p.precio
        from planes p
@@ -86,6 +88,13 @@ export async function cargarDemo(db) {
        cross join lateral (select (now() at time zone g.zona_horaria)::date + $3::int as hasta) h
        where p.id = $1`,
       [plan, idDeSocio[email], vence],
+    );
+    await db.query(
+      `insert into pagos (gimnasio_id, suscripcion_id, fecha, monto, medio, cargado_por)
+       select s.gimnasio_id, s.id, s.desde, s.precio, 'efectivo', a.id
+       from suscripciones s join staff a on a.gimnasio_id = s.gimnasio_id and a.email = 'carla@example.com'
+       where s.id = $1`,
+      [cuota],
     );
   }
 

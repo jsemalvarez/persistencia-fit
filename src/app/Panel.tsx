@@ -25,6 +25,22 @@ export function Panel({ marca, secciones, children }: { marca: ReactNode; seccio
   );
 }
 
+/** Una parte de una pantalla del panel, con su título y lo que se puede hacer en ella. */
+export function SeccionDelPanel({ titulo, detalle, accion, children }: { titulo: string; detalle?: string; accion?: ReactNode; children: ReactNode }) {
+  return (
+    <section className={estilos.seccion}>
+      <div className={estilos.titulo}>
+        <div>
+          <h2>{titulo}</h2>
+          {detalle && <p>{detalle}</p>}
+        </div>
+        {accion}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 /** El título de una pantalla del panel, con lo que se puede hacer en ella. */
 export function TituloDelPanel({ titulo, accion, children }: { titulo: string; accion?: ReactNode; children?: ReactNode }) {
   return (

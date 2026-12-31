@@ -33,11 +33,18 @@ const { PUT: ajustarCarga } = await import('@/app/api/sala/carga/route');
 const { GET: reemplazos, PUT: cambiarEjercicio } = await import('@/app/api/sala/ejercicio/route');
 const { POST: sumar } = await import('@/app/api/equipo/route');
 const { PUT: editarEquipo } = await import('@/app/api/equipo/[id]/route');
+const { POST: crearPlan } = await import('@/app/api/planes/route');
+const { PUT: editarPlan } = await import('@/app/api/planes/[id]/route');
+const { POST: cargarCuota } = await import('@/app/api/socios/[id]/cuotas/route');
+const { DELETE: quitarCuota } = await import('@/app/api/socios/[id]/cuotas/[cuota]/route');
 const { resumir } = await import('@/servidor/autenticacion');
 const { cargarRutina: cargarRutinaDe, rutinaCargada } = await import('@/servidor/armar-rutina');
 const { catalogoDeEjercicios } = await import('@/servidor/ejercicios');
 const { delEquipo, equipoDelGimnasio, editarDelEquipo } = await import('@/servidor/equipo');
 const { leerPase, paseDelSocio } = await import('@/servidor/pase');
+const { cuotaDelSocio } = await import('@/servidor/cuota');
+const { pagosDelSocio } = await import('@/servidor/pagos');
+const { crearPlan: guardarPlan, planesDelGimnasio } = await import('@/servidor/planes');
 const { crearSocio, editarSocio, socioDelGimnasio, sociosDelGimnasio } = await import('@/servidor/socios');
 
 const dominio = `${gimnasio.nombre}.example.com`;
@@ -64,12 +71,12 @@ const agregarStaff = (rol = 'admin', donde = gimnasio) =>
 const agregarSocio = (datos = {}, donde = gimnasio) =>
   agregar('socios', { gimnasio_id: donde.id, nombre: 'Carla', apellido: 'Socia', email: carla, color: 'verde', fecha_alta: '2026-01-01', ...datos });
 
-async function llamar(ruta, { datos, cookie, lugar = gimnasio.nombre, id, cuando, busca = '' } = {}) {
+async function llamar(ruta, { datos, cookie, lugar = gimnasio.nombre, id, cuando, cuota, busca = '' } = {}) {
   const host = `${lugar}.localhost:3100`;
   const headers = new Headers({ host, 'x-forwarded-for': dominio });
   if (cookie) headers.set('cookie', cookie);
   const pedido = new Request(`http://${host}/${busca}`, datos ? { method: 'POST', headers, body: JSON.stringify(datos) } : { headers });
-  const respuesta = await ruta(pedido, { params: Promise.resolve({ id, ejercicio: id, dia: cuando }) });
+  const respuesta = await ruta(pedido, { params: Promise.resolve({ id, ejercicio: id, dia: cuando, cuota }) });
   const cookies = respuesta.headers.getSetCookie();
   return { estado: respuesta.status, datos: await respuesta.json(), cookies, cookie: cookies.map((c) => c.split(';')[0]).join('; ') };
 }
@@ -313,6 +320,101 @@ test('no edita al equipo de otro gimnasio, y un socio no puede tocar el del suyo
     assert.equal(await delEquipo(gimnasio, id), null);
   }
   assert.equal((await delEquipo(otro, ajeno)).nombre, 'Carla');
+});
+
+const mensual = (cambios) => ({ nombre: 'Mensual', precio: '40.000', vencimiento: 'mes_desde_alta', estado: 'activo', ...cambios });
+
+test('el admin crea y corrige los planes, y con datos que faltan o están mal no guarda nada', async () => {
+  await agregarStaff();
+  const cookie = await ingresar();
+  const { estado, datos: { id } } = await llamar(crearPlan, { datos: mensual(), cookie });
+  assert.equal(estado, 201);
+  const mandar = async (ruta, datos, cual = id) => {
+    const respuesta = await llamar(ruta, { datos, cookie, id: cual });
+    return [respuesta.estado, respuesta.datos.error];
+  };
+  assert.deepEqual(await mandar(editarPlan, mensual({ precio: '$ 45.000' })), [200, undefined]);
+  assert.deepEqual(await mandar(editarPlan, mensual({ nombre: 'Otro' }), 'nada'), [404, 'no_existe']);
+  assert.deepEqual(await mandar(crearPlan, mensual({ nombre: 'mensual' })), [409, 'repetido']);
+  for (const mal of [{ nombre: ' ' }, { precio: 40000 }, { precio: '40.5' }, { vencimiento: 'nunca' }, { estado: undefined }]) {
+    for (const ruta of [crearPlan, editarPlan]) assert.deepEqual(await mandar(ruta, mensual(mal)), [400, 'datos'], JSON.stringify(mal));
+  }
+  assert.deepEqual(await planesDelGimnasio(gimnasio), [{ id, nombre: 'Mensual', precio: 45000, vencimiento: 'mes_desde_alta', activo: true }]);
+});
+
+test('un instructor o un socio no pueden tocar los planes', async () => {
+  await agregarStaff('instructor');
+  const cookies = [await ingresar()];
+  carla = `nora${numero}@${dominio}`;
+  await agregarSocio();
+  cookies.push(await ingresar());
+  const antes = await planesDelGimnasio(gimnasio);
+  for (const ruta of [crearPlan, editarPlan]) {
+    const pedido = { datos: mensual({ nombre: 'Otro' }), id: antes[0]?.id };
+    for (const cookie of cookies) assert.deepEqual((await llamar(ruta, { ...pedido, cookie })).datos, { error: 'permiso' });
+    assert.equal((await llamar(ruta, pedido)).estado, 401);
+    assert.equal((await llamar(ruta, { ...pedido, cookie: cookies[0], lugar: 'admin' })).estado, 404);
+  }
+  assert.deepEqual(await planesDelGimnasio(gimnasio), antes);
+});
+
+test('el admin le carga la cuota a un socio, que la ve al día; el instructor y el socio no pueden', async () => {
+  const jefa = await agregarStaff();
+  const cookie = await ingresar();
+  const { id: plan } = await guardarPlan(gimnasio, jefa, mensual({ nombre: `Plan ${numero}` }));
+  const socia = await agregarSocio({ email: null });
+  const cuota = (cambios) => ({ plan, precio: '40.000', medio: 'efectivo', desde: dia(0), ...cambios });
+  const cargar = async (datos, opciones) => {
+    const { estado, datos: dijo } = await llamar(cargarCuota, { datos, cookie, id: socia, ...opciones });
+    return [estado, dijo.error];
+  };
+  for (const mal of [{ precio: 40000 }, { medio: undefined }, { desde: undefined }]) assert.deepEqual(await cargar(cuota(mal)), [400, 'datos'], JSON.stringify(mal));
+  assert.deepEqual(await cargar(cuota({ plan: undefined })), [400, 'datos']);
+  assert.deepEqual(await cargar(cuota({ plan: 'nada' })), [409, 'plan']);
+  assert.deepEqual(await cargar(cuota(), { id: 'nada' }), [404, 'no_existe']);
+  assert.deepEqual(await cargar(cuota(), { cookie: '' }), [401, 'sesion']);
+  assert.equal(await cuotaDelSocio(gimnasio, socia), null);
+
+  const { estado, datos } = await llamar(cargarCuota, { datos: cuota(), cookie, id: socia });
+  assert.equal(estado, 201);
+  assert.equal((await cuotaDelSocio(gimnasio, socia)).fecha, datos.hasta);
+  assert.deepEqual(await cargar(cuota()), [409, 'encimada']); // tocó dos veces
+
+  await db.query(`update staff set rol = 'instructor' where id = $1`, [jefa]);
+  assert.deepEqual(await cargar(cuota({ desde: datos.hasta })), [403, 'permiso']);
+  carla = `nora${numero}@${dominio}`;
+  await agregarSocio();
+  assert.deepEqual(await cargar(cuota({ desde: datos.hasta }), { cookie: await ingresar() }), [403, 'permiso']);
+});
+
+test('el admin quita una cuota mal cargada; el instructor y el socio no pueden', async () => {
+  const jefa = await agregarStaff();
+  const cookie = await ingresar();
+  const { id: plan } = await guardarPlan(gimnasio, jefa, mensual({ nombre: `Plan ${numero}` }));
+  const socia = await agregarSocio({ email: null });
+  const cargar = async (desde) => {
+    const { datos } = await llamar(cargarCuota, { datos: { plan, precio: '40.000', medio: 'efectivo', desde }, cookie, id: socia });
+    return [datos.hasta, (await pagosDelSocio(gimnasio, socia)).ultima.id];
+  };
+  const quitar = async (cuota, opciones) => {
+    const { estado, datos } = await llamar(quitarCuota, { cookie, id: socia, cuota, ...opciones });
+    return [estado, datos.error];
+  };
+  const [hasta, primera] = await cargar(dia(0));
+  const [, segunda] = await cargar(hasta);
+  assert.deepEqual(await quitar(primera), [409, 'no_es_la_ultima']);
+  assert.deepEqual(await quitar('nada'), [404, 'no_existe']);
+  assert.deepEqual(await quitar(segunda, { id: 'nada' }), [404, 'no_existe']);
+  assert.deepEqual(await quitar(segunda, { cookie: '' }), [401, 'sesion']);
+  assert.deepEqual(await quitar(segunda), [200, undefined]);
+  assert.deepEqual(await quitar(segunda), [404, 'no_existe']); // tocó dos veces
+  assert.equal((await cuotaDelSocio(gimnasio, socia)).fecha, hasta);
+
+  await db.query(`update staff set rol = 'instructor' where id = $1`, [jefa]);
+  assert.deepEqual(await quitar(primera), [403, 'permiso']);
+  carla = `nora${numero}@${dominio}`;
+  await agregarSocio();
+  assert.deepEqual(await quitar(primera, { cookie: await ingresar() }), [403, 'permiso']);
 });
 
 const rutina = async (cambios = {}) => {

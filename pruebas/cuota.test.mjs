@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { agregar, db, dia, gimnasio, otro, socio } from './ayuda.mjs';
 
-const { cuotaDelSocio } = await import('@/servidor/cuota');
+const { comoEsta, cuotaDelSocio, cuotasQueCuentan } = await import('@/servidor/cuota');
 const { fechaCorta } = await import('@/comun/fecha');
 
 const plan = await agregar('planes', { gimnasio_id: gimnasio.id, nombre: 'Mensual', precio: 100, vencimiento: 'mes_desde_alta' });
@@ -15,7 +15,11 @@ const pausar = (suscripcion, desde, hasta) =>
 const cancelada = { cancelada_en: new Date() };
 
 async function esperar(estado, faltan) {
-  assert.deepEqual(await cuotaDelSocio(gimnasio, socio), { estado, fecha: dia(faltan), faltan });
+  const cuota = { estado, fecha: dia(faltan), faltan };
+  assert.deepEqual(await cuotaDelSocio(gimnasio, socio), cuota);
+  // La lista de quién debe las trae todas juntas y sin las que ya pasaron: tiene que decir lo mismo.
+  const todas = await cuotasQueCuentan(gimnasio);
+  assert.deepEqual(comoEsta(todas.filter((una) => una.socio === socio)), cuota);
 }
 
 test('sin ninguna cuota cargada no hay nada que mostrar', async () => {

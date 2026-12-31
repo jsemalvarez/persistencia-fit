@@ -3,7 +3,7 @@ import { limpiarCorreo } from '@/comun/correo';
 
 /** Lo que puede ser alguien del equipo de un gimnasio. Recepción se suma cuando exista su pantalla. */
 export const ROLES = {
-  admin: { nombre: 'Admin', hace: 'Maneja el gimnasio: los socios y el equipo.' },
+  admin: { nombre: 'Admin', hace: 'Maneja el gimnasio: los socios, las cuotas y el equipo.' },
   instructor: { nombre: 'Instructor', hace: 'Ve a los socios y les arma la rutina.' },
 } as const;
 export type Rol = keyof typeof ROLES;

@@ -1,5 +1,5 @@
 import type { DiaDeEntradas } from '@/comun/entrada';
-import { horaCorta } from '@/comun/fecha';
+import { esFecha, horaCorta } from '@/comun/fecha';
 import { comoStaff, conRechazos, enGimnasio, esId } from '@/servidor/base';
 import type { Gimnasio } from '@/servidor/gimnasio';
 
@@ -26,8 +26,7 @@ export async function ultimosDias(gimnasio: Gimnasio, socio: string): Promise<Di
 /** El día de una dirección: '2026-12-29', o null si es "hoy". Si no es ninguna de las dos cosas, no devuelve nada. */
 function leerDia(dia: string): string | null | undefined {
   if (dia === 'hoy') return null;
-  const fecha = /^\d{4}-\d\d-\d\d$/.test(dia) ? new Date(dia) : null;
-  return fecha && !Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(dia) ? dia : undefined;
+  return esFecha(dia) ? dia : undefined;
 }
 
 type Resultado = { ok: true } | { error: 'no_existe' | 'fecha' };

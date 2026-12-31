@@ -1,0 +1,16 @@
+.deAntes {
+  margin-top: 24px;
+}
+
+.deAntes summary {
+  width: fit-content;
+  padding: 12px 0;
+  color: var(--luz);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deAntes ul {
+  margin-top: 6px;
+}

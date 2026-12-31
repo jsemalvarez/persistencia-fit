@@ -7,6 +7,10 @@
   border: 0;
 }
 
+.opciones[data-cortas] {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
 .opciones legend {
   padding: 0 0 6px;
   font-size: 17px;
@@ -85,6 +89,7 @@
 }
 
 .error {
+  grid-column: 1 / -1;
   color: var(--contraste);
   font-weight: 600;
   line-height: 1.35;

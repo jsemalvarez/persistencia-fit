@@ -1,0 +1,40 @@
+.cuota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 28px;
+}
+
+.cuota h2 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.cuota p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 17px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Uno al lado del otro. Si no entran, cada uno ocupa su renglón. */
+.acciones a {
+  flex: 1 0 auto;
+  width: auto;
+}
+
+.estado {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.estado[data-vencida] {
+  color: var(--contraste);
+}

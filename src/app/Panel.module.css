@@ -115,3 +115,19 @@
   color: var(--texto-suave);
   font-size: 17px;
 }
+
+.seccion {
+  margin-top: 44px;
+}
+
+.titulo + .seccion {
+  margin-top: 28px;
+}
+
+.titulo h2 {
+  font-size: 26px;
+}
+
+.seccion .titulo :is(a, button) {
+  width: auto;
+}

@@ -1,0 +1,25 @@
+.resumen {
+  padding: 14px 16px;
+  border-left: 4px solid var(--luz);
+  background: color-mix(in srgb, var(--luz) 10%, var(--panel));
+  color: var(--texto-suave);
+  line-height: 1.4;
+}
+
+.resumen:empty {
+  display: none;
+}
+
+.resumen b {
+  display: block;
+  color: var(--texto);
+  font-family: var(--fuente-titulo);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.resumen[data-vencida] {
+  border-color: var(--contraste);
+  background: color-mix(in srgb, var(--contraste) 10%, var(--panel));
+}

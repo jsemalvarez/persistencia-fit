@@ -119,11 +119,11 @@ Ya están creadas. De `sesiones` están el día de la rutina, el inicio, el fin 
 
 ### Cuotas
 - `planes`: nombre, precio, activo, **`vencimiento`** (`mes_desde_alta` | `fin_de_mes`).
-- `suscripciones`: socio, plan, **`desde`**, **`hasta`**, **`precio`**, **`cancelada_en`**.
+- `suscripciones`: socio, plan, **`desde`**, **`hasta`**, **`precio`**, **`cancelada_en`**, y quién la quitó y cuándo, si estaba mal cargada.
 - **`suscripcion_pausas`**: suscripción, desde, hasta (el último día en pausa; vacío mientras sigue pausada), quién la cargó.
-- `pagos`: suscripción, fecha, monto, medio.
+- `pagos`: suscripción, fecha, monto, medio (`efectivo` | `transferencia` | `tarjeta`), quién lo cargó y cuándo.
 
-Ya están creadas, menos `pagos` y quién cargó cada pausa: se suman con recepción. Hasta entonces la app solo las lee.
+Ya están creadas, menos quién cargó cada pausa: se suma cuando se puedan pausar desde la app. El admin crea los planes y carga cada suscripción con su pago: ver "Los planes" y "Cargar la cuota".
 - La base no acepta dos pausas encimadas en la misma suscripción.
 
 En **negrita**, lo que suman los tres ajustes.
@@ -167,6 +167,8 @@ Vencimiento, para un alta del 14 de abril:
 Detalles:
 - `precio` se copia del plan al crear la suscripción, para que un aumento no cambie lo ya cobrado.
 - [Supuesto] Cada renovación es una suscripción nueva. Si paga antes, queda "pendiente" hasta que empieza.
+- Las que van al mes empiezan el mismo día en que vence la anterior: del 14 de abril al 14 de mayo, y del 14 de mayo al 14 de junio. Si empezaran un día después, el vencimiento se correría todos los meses. Las de fin de mes empiezan el día siguiente.
+- [Supuesto] El que empezó un 31 y pasó por un mes más corto sigue con el día en que venció ahí: 31 de enero, 28 de febrero, 28 de marzo.
 - [Supuesto] Los días de pausa corren el vencimiento. `hasta` no se toca: se suman al calcular.
 - [Supuesto] Si el socio tiene varias suscripciones, vale la que corre hoy. Si no hay ninguna, la que está por empezar; si tampoco, la última.
 - [Supuesto] Si ya pagó la que sigue, sin días en el medio, ve el vencimiento de esa. Así no le aparece "por vencer" al que ya pagó.
@@ -241,9 +243,10 @@ Para crear uno carga el nombre, la dirección de su app, y el nombre, apellido y
 
 ## Panel del gimnasio
 
-Es lo que ven el admin y el instructor al entrar, por la dirección del gimnasio y con un código, igual que un socio. Está pensado para la computadora, y también entra en un celular. Tiene dos pantallas:
+Es lo que ven el admin y el instructor al entrar, por la dirección del gimnasio y con un código, igual que un socio. Está pensado para la computadora, y también entra en un celular. Además de la sala, tiene tres pantallas:
 
-- **Socios**: la lista por apellido, con el correo de cada uno y quién está sin rutina. Desde ahí se crea un socio. Al tocar uno se abre su página, con la rutina que usa hoy. Ahí se le carga una, y se corrigen sus datos: nombre, apellido y correo.
+- **Socios**: la lista por apellido, con el correo de cada uno y quién está sin rutina. Desde ahí se crea un socio. Al tocar uno se abre su página, con la rutina que usa hoy. Ahí se le carga una, y el admin le carga la cuota y le corrige los datos: nombre, apellido y correo.
+- **Cuotas**: quién debe y, abajo, los planes que vende el gimnasio. Es solo del admin. Ver "Quién debe" y "Los planes".
 - **Equipo**: los que trabajan en el gimnasio, con su rol. Desde ahí un admin suma a otros admins y a los instructores, o corrige sus datos: nombre, apellido, correo y rol. También es donde deja una tablet o una compu en la entrada: ver "La pantalla de la entrada".
 
 De los socios:
@@ -263,19 +266,65 @@ Del equipo:
 
 Del instructor:
 
-- Entra a la sala: ver "La sala del instructor". Desde Socios ve la página de cada uno, le carga la rutina y la entrada si se olvidó. No puede crear socios ni cambiar sus datos, y Equipo para él no existe.
+- Entra a la sala: ver "La sala del instructor". Desde Socios ve la página de cada uno, le carga la rutina y la entrada si se olvidó. No puede crear socios ni cambiar sus datos, y Cuotas y Equipo para él no existen.
 - El menú tiene Sala y Socios. Rutinas y Perfil se suman cuando existan sus pantallas.
 
 De todo el panel:
 
 - En un celular, las secciones van en un menú abajo, igual al del socio. Desde 620 px de ancho van en la barra de arriba.
 - [Supuesto] El admin también ve la sala, como una sección más. Su primera pantalla sigue siendo Socios.
-- Solo el admin crea y edita socios y equipo, y solo en su gimnasio. Las rutinas las cargan el admin y el instructor. Lo controla la base, no solo la app.
+- Solo el admin crea y edita socios, planes y equipo, y solo en su gimnasio. Las rutinas las cargan el admin y el instructor. Lo controla la base, no solo la app.
 - Un socio no puede abrirlo: para él esa página no existe.
 - Si el correo de alguien del equipo pasa a otra persona, ese correo deja de abrir el panel.
 - [Supuesto] Quien trabaja en el gimnasio y también es socio entra al panel, y no ve su rutina. Ver la pregunta 15.
 - Los de rol `recepcion` todavía no pueden entrar: falta su pantalla.
-- Falta dar de baja a un socio, cargarle la cuota, y buscar en la lista cuando sean muchos.
+- Falta dar de baja a un socio, y buscar en la lista cuando sean muchos.
+
+### Los planes
+
+Van antes que las cuotas, porque cada cuota es de un plan. El admin los crea y los corrige en Cuotas.
+
+- Cada plan tiene nombre, precio en pesos y cuándo vence: al mes o a fin de mes. Las reglas están en el ajuste 2. [Supuesto] Uno nuevo arranca en "Al mes".
+- [OK] La app anota lo que se pagó, no cobra: el socio paga como siempre, en efectivo o por transferencia.
+- Un cambio vale para las cuotas que se carguen desde ese momento. Las que ya están conservan su precio y sus fechas.
+- [Supuesto] Un plan no se borra: se retira. Deja de aparecer al cargar una cuota, y queda al final de la lista por si se vuelve a vender.
+- Dos planes no pueden llamarse igual, aunque cambien las mayúsculas o las tildes.
+- El precio se escribe con el punto para los miles: "40.000" o "40000". Si se puede entender de dos formas, como "40.5", la app pide que se corrija.
+
+### Cargar la cuota
+
+En la página del socio, el admin ve cómo está la cuota, igual que la ve él en su Inicio, y le carga una cuando paga. Elige el plan, cuánto y con qué pagó, y desde cuándo corre. Antes de guardar dice "Queda al día hasta el 30 de enero".
+
+- [OK] Es solo del admin. El instructor no ve la cuota de nadie. Recepción se suma cuando tenga su pantalla.
+- Viene elegido el plan de la última vez, o el único que haya. El precio es el del plan, y se puede cambiar si hubo un descuento.
+- [Supuesto] Con qué pagó hay que elegirlo siempre: efectivo, transferencia o tarjeta.
+- **Desde cuándo**, si está vencida: desde que venció, desde hoy u otro día. [OK] Viene elegido "Desde que venció", así conserva su día de siempre. [Supuesto] Si hace tanto que ni con esa se pone al día, viene elegido "Desde hoy".
+- "Otro día" es para lo que se pagó y no se cargó en el momento, y para los socios de un gimnasio que empieza a usar la app. [Supuesto] Se puede hasta un año para atrás y un mes para adelante.
+- Si todavía no venció, la nueva empieza cuando termina la que tiene.
+- No se puede cargar una que se encime con otra. Así tampoco se carga dos veces el mismo mes, aunque se toque dos veces el botón o la carguen dos admins a la vez.
+- [Supuesto] El pago queda con la fecha en que se carga, y con quién lo cargó.
+- Falta pausar una desde la app y cargar pagos en partes.
+
+### Los pagos de un socio
+
+Desde su página, "Ver los pagos" muestra cada cuota: el plan, cuánto y con qué pagó, qué días cubre, quién la cargó y cuándo. Es solo del admin.
+
+- Si una está mal cargada, se quita y se carga de nuevo. Antes de quitarla dice cómo queda el socio: "Beto queda así: Vencida · Venció el 21/12".
+- El socio queda como si nunca se hubiera cargado, y así la ve en su Inicio.
+- [Supuesto] La quitada no se borra: queda tachada, con quién la quitó y cuándo. Como es plata, así se sabe qué pasó.
+- [Supuesto] Se quita de la última para atrás. Si se pudiera sacar una del medio, quedarían días sin cubrir que después no se podrían cargar.
+- No es lo mismo que cancelarla: una cancelada se pagó y se cortó antes de tiempo. Eso todavía no se puede hacer desde la app.
+
+### Quién debe
+
+Es lo primero de Cuotas: los que la tienen vencida y los que la tienen por vencer, con la fecha. Al tocar uno se abre su página, y ahí se le carga la cuota cuando paga.
+
+- Dice lo mismo que ve cada socio en su Inicio. El que ya pagó la que sigue no aparece.
+- Con cuántos días se avisa lo elige cada gimnasio: ver el ajuste 2.
+- [Supuesto] De las vencidas, primero la que venció hace menos: es a quien más conviene reclamarle. De las que están por vencer, primero la que vence antes.
+- [Supuesto] Las vencidas hace más de un mes van aparte y cerradas, abajo de las otras dos. Suelen ser de los que dejaron de venir, y con el tiempo taparían a las demás.
+- [Supuesto] No aparecen los que la tienen en pausa o cancelada, ni los que nunca tuvieron una cargada.
+- La app no le avisa a nadie: el admin le escribe o le habla.
 
 ### Cargar una rutina
 
@@ -709,6 +758,6 @@ Reservas con créditos, lista de espera, tienda, facturación, datos de relojes,
 11. En las tiendas, ¿va una sola app para todos los gimnasios o una por gimnasio con marca blanca? De eso depende cómo sabe la app de qué gimnasio es el socio. Para cuando lleguen las apps.
 12. ¿Cómo se planifica un ejercicio que va por tiempo, como una plancha? Hoy lo planificado es en repeticiones. Para ver antes de las vistas del instructor.
 13. ¿Un socio puede tener dos planes a la vez, por ejemplo musculación y funcional? Hoy el Inicio muestra una sola cuota.
-14. Si paga unos días después del vencimiento, ¿la cuota nueva corre desde que pagó o conserva el día de siempre? Para ver antes de que recepción cargue cuotas.
+14. Si paga unos días después del vencimiento, ¿la cuota nueva corre desde que pagó o conserva el día de siempre? [OK] Al cargarla, la app propone seguir desde que venció, y se puede cambiar a "desde hoy".
 15. ¿Cómo cambia entre el panel y su rutina un admin o un instructor que también entrena en el gimnasio? Hoy entra siempre al panel.
 16. Cuando un gimnasio que ya funciona empiece a usar la app, ¿sus socios de siempre tienen que figurar con "Primer día"? Se podría evitar cargando la fecha en que se anotaron. Para ver antes del primer cliente.
