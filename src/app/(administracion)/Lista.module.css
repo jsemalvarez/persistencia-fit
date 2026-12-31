@@ -41,23 +41,28 @@
   overflow-wrap: anywhere;
 }
 
-.lista a {
+.lista :is(a, button) {
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: inherit;
+  font: inherit;
+  text-align: inherit;
   text-decoration: none;
 }
 
-/* Se puede tocar todo el renglón, aunque el enlace sea solo el nombre. */
-.lista a::after {
+/* Se puede tocar todo el renglón, aunque el enlace o el botón sea solo el nombre. */
+.lista :is(a, button)::after {
   content: '';
   position: absolute;
   inset: 0;
 }
 
-.lista a:focus-visible {
+.lista :is(a, button):focus-visible {
   outline: none;
 }
 
-.lista a:focus-visible::after {
+.lista :is(a, button):focus-visible::after {
   outline: 2px solid #fff;
   outline-offset: -3px;
 }

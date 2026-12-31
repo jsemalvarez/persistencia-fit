@@ -72,7 +72,7 @@ export async function cargarDemo(db, correoDe = deEjemplo) {
     idDeSocio[usuario] = await insertar(
       `insert into socios (gimnasio_id, nombre, apellido, email, fecha_alta, color) values ($1, $2, $3, $4, $5, $6)
        on conflict (gimnasio_id, email) do update
-       set nombre = excluded.nombre, apellido = excluded.apellido, fecha_alta = excluded.fecha_alta, color = excluded.color`,
+       set nombre = excluded.nombre, apellido = excluded.apellido, fecha_alta = excluded.fecha_alta, color = excluded.color, baja_en = null, baja_por = null`,
       [gimnasio, nombre, apellido, correoDe(usuario), fechaAlta, color],
     );
   }

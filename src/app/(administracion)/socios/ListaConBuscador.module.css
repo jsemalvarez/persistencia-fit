@@ -1,0 +1,16 @@
+.buscador {
+  margin-top: 20px;
+}
+
+/* Está siempre, aunque vacío, para que el lector de pantalla diga lo que cambia. */
+.cuantos {
+  color: var(--texto-suave);
+}
+
+.cuantos:not(:empty) {
+  margin-top: 14px;
+}
+
+.cuantos:not(:empty) + ul {
+  margin-top: 10px;
+}

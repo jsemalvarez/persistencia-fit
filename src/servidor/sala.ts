@@ -22,7 +22,7 @@ export function quienesEntrenan(gimnasio: Gimnasio, socio: string | null = null)
          case when falto.dias is null or falto.dias >= $3 then json_build_object('dias', falto.dias, 'hablo', q.nombre) end as alerta,
          falta_la_entrada(o.id) as "sinEntrada"
        from sesiones s
-       join socios o on o.id = s.socio_id
+       join socios o on o.id = s.socio_id and o.baja_en is null
        left join staff q on q.id = s.hablado_por
        join rutina_dias d on d.id = s.rutina_dia_id
        left join lateral (
@@ -158,7 +158,7 @@ export function rutinasPorArmar(gimnasio: Gimnasio): Promise<{ total: number; so
     const { rows } = await db.query<SinRutina & { total: number }>(
       `select s.id, s.nombre, s.apellido, s.fecha_alta::text as alta, s.fecha_alta = (now() at time zone $1)::date as hoy, count(*) over ()::int as total
        from socios s
-       where not exists (select from rutinas r where r.socio_id = s.id and r.activa)
+       where s.baja_en is null and not exists (select from rutinas r where r.socio_id = s.id and r.activa)
        order by s.fecha_alta desc, s.apellido, s.nombre
        limit 5`,
       [gimnasio.zonaHoraria],

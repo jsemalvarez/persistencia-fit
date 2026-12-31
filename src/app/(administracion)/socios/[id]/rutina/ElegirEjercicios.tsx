@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MUSCULOS, type Musculo, sumarMusculos } from '@/comun/musculos';
-import { conMayuscula, contar } from '@/comun/texto';
+import { conMayuscula, contar, crearBusqueda } from '@/comun/texto';
 import type { EjercicioDelCatalogo } from '@/servidor/ejercicios';
 import { Boton, BotonTexto } from '@/ui/Boton';
+import { Buscador } from '@/ui/Buscador';
 import { Hoja } from '@/ui/Hoja';
 import { DatosDelEjercicio } from './DatosDelEjercicio';
 import estilos from './ElegirEjercicios.module.css';
@@ -103,16 +104,9 @@ export function ElegirEjercicios({ titulo, primera, catalogo, yaEstan, alGuardar
           <ElegirMusculo trabajados={sumarMusculos(delDia.map((ejercicio) => ({ ...ejercicio, series: 1 })))} elegida={eleccion} alElegir={pasarA} />
         </div>
         <div>
-          <input
-            ref={buscador}
-            type="search"
-            aria-label="Buscar un ejercicio o un músculo"
-            placeholder="Buscar ejercicio o músculo"
-            className={estilos.buscar}
-            value={buscado}
-            onChange={(evento) => buscar(evento.target.value)}
-            autoComplete="off"
-          />
+          <div className={estilos.buscador}>
+            <Buscador ref={buscador} rotulo="Buscar un ejercicio o un músculo" ejemplo="Buscar ejercicio o músculo" buscado={buscado} alBuscar={buscar} />
+          </div>
           <div className={estilos.lista}>
             {grupos.length === 0 && <p className={estilos.nada}>No hay ninguno con ese nombre.</p>}
             {grupos.filter(({ deApoyo }) => !deApoyo).map(mostrar)}
@@ -147,13 +141,7 @@ const deEsosMusculos = (catalogo: EjercicioDelCatalogo[], musculos: Musculo[]): 
 
 /** Todos los que tienen lo que busca en el nombre o en el músculo que más trabajan. */
 function todos(catalogo: EjercicioDelCatalogo[], buscado: string): Grupo[] {
-  const palabras = simple(buscado).split(/\s+/);
-  const encontrados = catalogo.filter(({ nombre, principal }) => {
-    const donde = simple(`${nombre} ${MUSCULOS[principal]}`);
-    return palabras.every((palabra) => donde.includes(palabra));
-  });
+  const coincide = crearBusqueda(buscado);
+  const encontrados = catalogo.filter(({ nombre, principal }) => coincide(`${nombre} ${MUSCULOS[principal]}`));
   return (Object.keys(MUSCULOS) as Musculo[]).map((musculo) => delMusculo(encontrados, musculo));
 }
-
-/** Sin tildes ni mayúsculas, para que "triceps" encuentre "Tríceps en polea". */
-const simple = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();

@@ -8,6 +8,7 @@ const AVISOS = {
     titulo: 'No encontramos ese correo',
     texto: 'Fijate si está bien escrito. Si está bien, pedile a recepción que lo cargue.',
   },
+  baja: { titulo: 'Tu acceso está dado de baja', texto: 'Hablá con el gimnasio para volver a entrar.' },
   sinPermiso: { titulo: 'Ese correo no puede entrar acá', texto: 'Fijate si está bien escrito.' },
   muchos: { titulo: 'Se pidieron muchos códigos', texto: 'Esperá un rato y probá de nuevo.' },
   envio: { titulo: 'No pudimos mandarte el correo', texto: 'Probá de nuevo en un momento.' },

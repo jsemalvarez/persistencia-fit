@@ -3,9 +3,9 @@ import type { PoolClient } from 'pg';
 import { autenticacion, INTENTOS_CODIGO, MINUTOS_CODIGO, resumir } from '@/servidor/autenticacion';
 import { base } from '@/servidor/base';
 import { mandarCodigo } from '@/servidor/correo';
-import { enlazar, nombrePorCorreo, personaPorUsuario, type Puerta } from '@/servidor/puertas';
+import { enlazar, estaDeBaja, nombrePorCorreo, personaPorUsuario, type Puerta } from '@/servidor/puertas';
 
-type Pedido = { espera: number } | { error: 'desconocido' | 'muchos' | 'envio' };
+type Pedido = { espera: number } | { error: 'desconocido' | 'baja' | 'muchos' | 'envio' };
 
 const ESPERA = 60; // segundos entre un código y el siguiente
 const CODIGOS_POR_HORA = 5; // por persona
@@ -22,7 +22,7 @@ export async function pedirCodigo(puerta: Puerta, correo: string, conexion: stri
     if ((await ultimaHora(db, deLaConexion)).cantidad >= puerta.correosDesconocidosPorHora) return { error: 'muchos' as const };
     if (!(await nombrePorCorreo(db, puerta, correo))) {
       await anotar(db, deLaConexion);
-      return { error: 'desconocido' as const };
+      return { error: (await estaDeBaja(db, puerta, correo)) ? ('baja' as const) : ('desconocido' as const) };
     }
     await db.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [deLaPersona]); // dos toques seguidos, un solo correo
     const { cantidad, hace } = await ultimaHora(db, deLaPersona);

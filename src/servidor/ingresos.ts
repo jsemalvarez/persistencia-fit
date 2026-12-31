@@ -33,7 +33,7 @@ type Resultado = { ok: true } | { error: 'no_existe' | 'fecha' };
 
 /** Anota que vino ese día, y quién lo cargó. Si ya tenía una entrada, queda esa. */
 export function cargarIngreso(gimnasio: Gimnasio, staffId: string, socio: string, dia: string): Promise<Resultado> {
-  return conRechazos({ fuera_de_fecha: 'fecha' } as const, () => cambiar(gimnasio, staffId, socio, dia, 'select cargar_ingreso($1, $2) is not null as pudo'));
+  return conRechazos({ fuera_de_fecha: 'fecha', dado_de_baja: 'no_existe' } as const, () => cambiar(gimnasio, staffId, socio, dia, 'select cargar_ingreso($1, $2) is not null as pudo'));
 }
 
 /** Saca la que se cargó a mano ese día, si fue un error. Una que leyó la entrada no se puede sacar. */

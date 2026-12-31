@@ -8,6 +8,18 @@ const enumerar = new Intl.ListFormat('es');
 /** "Bíceps y pecho" */
 export const conMayuscula = (texto: string) => texto.slice(0, 1).toUpperCase() + texto.slice(1);
 
+/** Lo que se escribió en un buscador, listo para probar contra cada uno: están todas las palabras, en cualquier orden, sin importar tildes ni mayúsculas. */
+export function crearBusqueda(buscado: string): (donde: string) => boolean {
+  const palabras = simplificar(buscado).split(/\s+/);
+  return (donde) => {
+    const texto = simplificar(donde);
+    return palabras.every((palabra) => texto.includes(palabra));
+  };
+}
+
+/** Para que "triceps" encuentre "Tríceps en polea". */
+const simplificar = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
 /** Un nombre adentro de una frase: "Seguir con sentadilla con barra". Si empieza con una sigla, queda igual. */
 export const enUnaFrase = (nombre: string) => (/^\p{Lu}{2}/u.test(nombre) ? nombre : nombre.slice(0, 1).toLowerCase() + nombre.slice(1));
 

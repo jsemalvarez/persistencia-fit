@@ -24,7 +24,7 @@ const SIN_COLOR = `'azul'`; // solo los socios eligen el suyo
 
 // Recepción se suma cuando exista su pantalla.
 const STAFF: Lista = { tabla: 'staff', quienes: `rol in ('admin', 'instructor')`, rol: 'rol', nombreCompleto: CON_APELLIDO, color: SIN_COLOR };
-const SOCIOS: Lista = { tabla: 'socios', rol: `'socio'`, nombreCompleto: CON_APELLIDO, color: 'color' };
+const SOCIOS: Lista = { tabla: 'socios', quienes: 'baja_en is null', rol: `'socio'`, nombreCompleto: CON_APELLIDO, color: 'color' };
 const SUPER_ADMINS: Lista = { tabla: 'super_admins', rol: `'super-admin'`, nombreCompleto: 'nombre', color: SIN_COLOR };
 
 /** La de cada gimnasio, para su equipo y sus socios. */
@@ -53,6 +53,13 @@ export async function nombrePorCorreo(db: PoolClient, { listas }: Puerta, correo
     if (rows[0]) return rows[0].nombre;
   }
   return null;
+}
+
+/** Si es el correo de un socio dado de baja. Solo sirve para explicarle por qué no puede entrar. */
+export async function estaDeBaja(db: PoolClient, { gimnasio }: Puerta, correo: string): Promise<boolean> {
+  if (!gimnasio) return false;
+  const { rowCount } = await db.query('select from socios where email = $1 and baja_en is not null', [correo]);
+  return rowCount === 1;
 }
 
 /** Quién es ese usuario en esta puerta, o null si acá no es nadie. */

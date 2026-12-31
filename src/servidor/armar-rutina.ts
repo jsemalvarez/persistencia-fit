@@ -56,7 +56,7 @@ export async function cargarRutina(
 ): Promise<{ id: string } | { error: 'ejercicio' | 'no_existe' }> {
   if (!esId(socioId)) return { error: 'no_existe' };
   if (!conIds(dias)) return { error: 'ejercicio' };
-  return conRechazos(RECHAZOS, () =>
+  return conRechazos({ ...RECHAZOS, dado_de_baja: 'no_existe' } as const, () =>
     comoStaff(gimnasio.id, staffId, async (db) => {
       const { rows } = await db.query<{ id: string | null }>('select cargar_rutina($1, $2) as id', [socioId, JSON.stringify(dias)]);
       return rows[0].id ? { id: rows[0].id } : { error: 'no_existe' as const };

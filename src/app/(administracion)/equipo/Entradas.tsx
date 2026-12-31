@@ -1,15 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import { AVISOS } from '@/app/Formulario';
+import { useState } from 'react';
 import { mandar } from '@/app/mandar';
 import { SeccionDelPanel } from '@/app/Panel';
 import { fechaCorta } from '@/comun/fecha';
 import type { EntradaAutorizada } from '@/servidor/entrada';
-import { Aviso } from '@/ui/Aviso';
-import { Boton, BotonBorde, BotonTexto } from '@/ui/Boton';
-import { HojaConCruz } from '../HojaConCruz';
+import { BotonBorde, BotonTexto } from '@/ui/Boton';
+import { Confirmar } from '../Confirmar';
 import estilos from './Entradas.module.css';
 
 /** Los equipos que leen los pases en la puerta. Acá se deja uno, y se quita si se rompe o se lo llevan. */
@@ -61,26 +59,3 @@ export function Entradas({ entradas }: { entradas: EntradaAutorizada[] }) {
 }
 
 const describir = ({ desde, hora, quien }: EntradaAutorizada) => `Desde el ${fechaCorta(desde, { conAnio: true })} a las ${hora}, la autorizó ${quien}`;
-
-type Props = { titulo: string; detalle: string; boton: string; pedir: () => ReturnType<typeof mandar>; alTerminar: () => void; alCerrar: () => void };
-
-function Confirmar({ titulo, detalle, boton, pedir, alTerminar, alCerrar }: Props) {
-  const [esperando, esperar] = useTransition();
-  const [motivo, setMotivo] = useState('');
-
-  const confirmar = () =>
-    esperar(async () => {
-      const respuesta = await pedir();
-      if ('datos' in respuesta) alTerminar();
-      else setMotivo(respuesta.motivo);
-    });
-
-  return (
-    <HojaConCruz titulo={titulo} detalle={detalle} alCerrar={alCerrar}>
-      {motivo && !esperando && <Aviso {...(AVISOS[motivo] ?? AVISOS.falla)} />}
-      <Boton onClick={confirmar} disabled={esperando}>
-        {boton}
-      </Boton>
-    </HojaConCruz>
-  );
-}

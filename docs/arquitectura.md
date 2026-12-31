@@ -74,7 +74,7 @@ Todas llevan `id` y `gimnasio_id`, salvo `gimnasios`, `super_admins` y las de `u
 
 ### Personas y dispositivos
 - `staff`: rol (`admin` | `instructor` | `recepcion`), nombre, apellido, email, `usuario_id` (vacío hasta que entra). Más adelante, foto y bio pública.
-- `socios`: nombre, apellido, email, teléfono en formato internacional, fecha de nacimiento, fecha de alta, estado, `codigo_kiosco` (cifrado), `usuario_id` (opcional), acepta contacto por WhatsApp, `color` (`azul` | `verde` | `amarillo` | `naranja` | `rojo` | `violeta`; arranca en azul).
+- `socios`: nombre, apellido, email, teléfono en formato internacional, fecha de nacimiento, fecha de alta, cuándo se lo dio de baja y quién (`baja_en`, `baja_por`; vacíos mientras sigue de alta), `codigo_kiosco` (cifrado), `usuario_id` (opcional), acepta contacto por WhatsApp, `color` (`azul` | `verde` | `amarillo` | `naranja` | `rojo` | `violeta`; arranca en azul).
 - `dispositivos`: tipo (`entrada`; más adelante, `kiosco` e `instructor`), `clave` (un resumen), `autorizado_por`, `quitado_en` (vacío mientras sirve). Más adelante, un nombre.
 - `usuarios`, `usuario_sesiones`, `usuario_cuentas`, `usuario_codigos`: quién puede entrar, sus sesiones abiertas y los códigos de 6 números. Son de Better Auth.
 - `super_admins`: nombre, email, `usuario_id` (vacío hasta que entra). No son de ningún gimnasio.
@@ -246,7 +246,7 @@ Para crear uno carga el nombre, la dirección de su app, y el nombre, apellido y
 
 Es lo que ven el admin y el instructor al entrar, por la dirección del gimnasio y con un código, igual que un socio. Está pensado para la computadora, y también entra en un celular. Además de la sala, tiene tres pantallas:
 
-- **Socios**: la lista por apellido, con el correo de cada uno y quién está sin rutina. Desde ahí se crea un socio. Al tocar uno se abre su página, con la rutina que usa hoy. Ahí se le carga una, y el admin le carga la cuota y le corrige los datos: nombre, apellido y correo.
+- **Socios**: la lista por apellido, con el correo de cada uno y quién está sin rutina. Arriba tiene un buscador por nombre, apellido o correo, que no mira tildes ni mayúsculas. Desde ahí se crea un socio. Al tocar uno se abre su página, con la rutina que usa hoy. Ahí se le carga una, y el admin le carga la cuota y le corrige los datos: nombre, apellido y correo. También lo da de baja: ver "Dar de baja a un socio".
 - **Cuotas**: quién debe y, abajo, los planes que vende el gimnasio. Es solo del admin. Ver "Quién debe" y "Los planes".
 - **Equipo**: los que trabajan en el gimnasio, con su rol. Desde ahí un admin suma a otros admins y a los instructores, o corrige sus datos: nombre, apellido, correo y rol. También es donde deja una tablet o una compu en la entrada: ver "La pantalla de la entrada".
 
@@ -279,7 +279,26 @@ De todo el panel:
 - Si el correo de alguien del equipo pasa a otra persona, ese correo deja de abrir el panel.
 - [Supuesto] Quien trabaja en el gimnasio y también es socio entra al panel, y no ve su rutina. Ver la pregunta 15.
 - Los de rol `recepcion` todavía no pueden entrar: falta su pantalla.
-- Falta dar de baja a un socio, y buscar en la lista cuando sean muchos.
+
+### Dar de baja a un socio
+
+Está al final de su página, es solo del admin y pide confirmar.
+
+- En el momento deja de poder entrar: se corta la app que tenía abierta y su pase no abre en la entrada, aunque haya entrado un rato antes.
+- Si pide un código, en vez de mandárselo le dice que está dado de baja y que hable con el gimnasio. Cuenta para el mismo límite que un correo desconocido.
+- En la entrada, su pase da el mismo aviso que cualquier código que no sirve: esa pantalla la ve todo el que pasa.
+- Sale de Socios, de la sala, de las rutinas por armar, de quién debe y de cuántos socios ve la plataforma. Tampoco se le puede cargar nada nuevo: lo controla la base.
+- No se borra nada: quedan sus datos, sus pagos, sus entradas, su rutina y sus entrenamientos, y también quién lo dio de baja y cuándo.
+- [Supuesto] No pregunta el motivo.
+- Si también trabaja en el gimnasio, sigue entrando al panel. En otro gimnasio no cambia nada.
+- Dar de baja no es borrar sus datos para siempre: eso falta, y hay que verlo con el abogado.
+
+Para que vuelva:
+
+- Al final de Socios hay un enlace a "Dados de baja", si hay alguno. Es solo del admin. Van primero los últimos, con el día y el mismo buscador. Al tocar uno pide confirmar y dice quién lo dio de baja.
+- Vuelve con todo como estaba: sus pagos, sus entradas, su rutina y su fecha de alta. Si no pasaron 90 días sin usar la app, entra sin pedir otro código. Después se abre su página, para cargarle la cuota.
+- Si el admin crea un socio con el correo de uno dado de baja, la app no lo repite: dice de quién es y ofrece darlo de alta. Tampoco deja ponerle ese correo a otro.
+- [Supuesto] Queda anotada solo la última baja: al darlo de alta, la anterior se olvida.
 
 ### Los planes
 

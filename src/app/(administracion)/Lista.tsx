@@ -7,14 +7,20 @@ export function Lista({ children }: { children: ReactNode }) {
   return <ul className={estilos.lista}>{children}</ul>;
 }
 
-type Props = { id: string; ruta: string; titulo: string; detalle: string; etiqueta?: string };
+type Props = { id: string; titulo: string; detalle: string; etiqueta?: string } & ({ ruta: string } | { alTocar: () => void });
 
-/** Alguien de la lista. Al tocarlo se abre; al guardar se vuelve a la lista con su id, y queda marcado. */
-export function Renglon({ id, ruta, titulo, detalle, etiqueta }: Props) {
+/** Alguien de la lista. Al tocarlo se abre su página, o una hoja; al guardar se vuelve a la lista con su id, y queda marcado. */
+export function Renglon({ id, titulo, detalle, etiqueta, ...alAbrir }: Props) {
   return (
     <li id={id}>
       <h2>
-        <Link href={ruta}>{titulo}</Link>
+        {'ruta' in alAbrir ? (
+          <Link href={alAbrir.ruta}>{titulo}</Link>
+        ) : (
+          <button type="button" onClick={alAbrir.alTocar} aria-haspopup="dialog">
+            {titulo}
+          </button>
+        )}
       </h2>
       <p>{detalle}</p>
       {etiqueta && <span>{etiqueta}</span>}

@@ -6,7 +6,8 @@ export const AVISOS_DE_SIEMPRE = {
   falla: { titulo: 'Algo falló de nuestro lado', texto: 'Probá de nuevo en un momento.' },
 } satisfies Record<string, DatosAviso>;
 
-export type Respuesta<T> = { datos: T } | { motivo: string };
+/** El detalle viene solo con algunos motivos: es lo que hace falta para explicarlos. */
+export type Respuesta<T> = { datos: T } | { motivo: string; detalle?: unknown };
 
 /** Manda datos a la API. Si algo sale mal, devuelve el motivo que dio el servidor, o uno de los de siempre. */
 export const mandar = <T>(ruta: string, cuerpo: object, metodo: 'POST' | 'PUT' | 'DELETE' = 'POST') =>
@@ -23,5 +24,5 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<Respuesta
     return { motivo: 'conexion' };
   }
   const datos = await respuesta.json().catch(() => null);
-  return respuesta.ok && datos ? { datos } : { motivo: datos?.error ?? 'falla' };
+  return respuesta.ok && datos ? { datos } : { motivo: datos?.error ?? 'falla', detalle: datos?.detalle };
 }

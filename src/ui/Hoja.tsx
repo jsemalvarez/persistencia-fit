@@ -3,11 +3,19 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import estilos from './Hoja.module.css';
 
+type Props = {
+  titulo: string;
+  ancha?: boolean;
+  conCruz?: boolean; // si adentro va una cruz arriba a la derecha, el título le deja lugar
+  alCerrar: () => void;
+  children: ReactNode;
+};
+
 /**
  * Una hoja que sube desde abajo y tapa la pantalla. Se monta para abrirla.
  * Se cierra tocando afuera, con Escape, o con un <form method="dialog"> adentro. Al cerrarse, el foco vuelve a donde estaba.
  */
-export function Hoja({ titulo, ancha = false, alCerrar, children }: { titulo: string; ancha?: boolean; alCerrar: () => void; children: ReactNode }) {
+export function Hoja({ titulo, ancha = false, conCruz = false, alCerrar, children }: Props) {
   const hoja = useRef<HTMLDialogElement>(null);
   const encabezado = useRef<HTMLHeadingElement>(null);
 
@@ -26,7 +34,7 @@ export function Hoja({ titulo, ancha = false, alCerrar, children }: { titulo: st
       onClick={(evento) => evento.target === hoja.current && hoja.current.close()}
     >
       <div className={estilos.contenido}>
-        <h2 ref={encabezado} tabIndex={-1} className={estilos.titulo}>
+        <h2 ref={encabezado} tabIndex={-1} className={estilos.titulo} data-con-cruz={conCruz || undefined}>
           {titulo}
         </h2>
         {children}

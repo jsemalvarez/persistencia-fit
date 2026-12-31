@@ -34,6 +34,10 @@
   overflow-wrap: anywhere;
 }
 
+.titulo[data-con-cruz] {
+  margin-right: 44px;
+}
+
 .titulo:focus {
   outline: none;
 }

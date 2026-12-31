@@ -21,7 +21,7 @@ export function antesDeCargar(gimnasio: Gimnasio, socio: string): Promise<AntesD
   });
 }
 
-const RECHAZOS = { cuota_encimada: 'encimada' } as const;
+const RECHAZOS = { cuota_encimada: 'encimada', dado_de_baja: 'no_existe' } as const;
 
 type Resultado = { hasta: string } | { error: 'datos' | 'no_existe' | 'plan' | 'encimada' };
 
