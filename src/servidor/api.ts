@@ -78,6 +78,6 @@ export async function leerTextos<T extends string>(pedido: Request, ...nombres: 
   ) as Record<T, string>;
 }
 
-/** Desde dónde se conecta. Al publicar hay que revisar que el servidor agregue la dirección real al final. */
+/** Desde dónde se conecta. Vercel pone acá la dirección real y descarta la que mande el navegador. En otro servidor hay que revisarlo. */
 export const conexionDe = (pedido: Request) =>
   pedido.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? 'desconocida';

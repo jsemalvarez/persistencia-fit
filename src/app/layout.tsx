@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { PLATAFORMA } from '@/comun/plataforma';
+import { esStage } from '@/servidor/entorno';
+import { CartelDeStage } from '@/ui/CartelDeStage';
 import { enLaPlataforma, gimnasioActual, personaActual } from './pedido';
 import './globals.css';
 
@@ -20,7 +22,11 @@ const saira = localFont({
 // En la app de un gimnasio el nombre es el suyo: nuestra marca no aparece.
 export async function generateMetadata(): Promise<Metadata> {
   const nombre = (await enLaPlataforma()) ? PLATAFORMA : (await gimnasioActual())?.nombre;
-  return { title: nombre ? { default: nombre, template: `%s - ${nombre}` } : 'Página no encontrada' };
+  const conEtapa = nombre && esStage() ? `${nombre} (Stage)` : nombre;
+  return {
+    title: conEtapa ? { default: conEtapa, template: `%s - ${conEtapa}` } : 'Página no encontrada',
+    robots: esStage() ? { index: false, follow: false } : undefined, // que stage no aparezca en Google
+  };
 }
 
 export const viewport: Viewport = {
@@ -32,7 +38,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const persona = await personaActual();
   return (
     <html lang="es-AR" data-color={persona?.color ?? 'azul'} className={`${oxanium.variable} ${saira.variable}`}>
-      <body>{children}</body>
+      <body>
+        {esStage() && <CartelDeStage />}
+        {children}
+      </body>
     </html>
   );
 }

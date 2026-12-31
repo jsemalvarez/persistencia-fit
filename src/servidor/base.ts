@@ -7,6 +7,9 @@ const memoria = globalThis as { base?: Pool };
 
 export const base = (memoria.base ??= new Pool({ ...conexion(delEntorno('DATABASE_URL')), max: 5 }));
 
+// Si la base corta una conexión que no se estaba usando, se abre otra cuando haga falta. Sin esto, se caería la app entera.
+if (!base.listenerCount('error')) base.on('error', (error) => console.error('Se cortó una conexión con la base:', error.message));
+
 type Tarea<T> = (db: PoolClient) => Promise<T>;
 
 /** O se guarda todo, o nada. */

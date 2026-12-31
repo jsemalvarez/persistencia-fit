@@ -4,3 +4,6 @@ export function delEntorno(nombre: string) {
   if (!valor) throw new Error(`Falta ${nombre}. Está explicado en .env.example.`);
   return valor;
 }
+
+/** Si es la versión de prueba: tiene datos ficticios y tiene que notarse en todos lados. */
+export const esStage = () => process.env.ETAPA === 'stage';

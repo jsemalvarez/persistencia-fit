@@ -220,7 +220,7 @@ Detalles:
 - [Supuesto] En un mismo gimnasio, un correo es de un solo socio: con el correo solo no se sabría quién entra. Ver la pregunta 9.
 - El correo sale con el nombre del gimnasio. [Supuesto] El código va también en el asunto, así se lee en la notificación sin abrirlo.
 - En desarrollo no se manda nada: el código aparece en la consola.
-- Al publicar hay que revisar dos cosas: que el servidor informe bien la dirección de quien se conecta (de eso depende el límite por conexión) y que el plan gratis permita un subdominio por gimnasio.
+- El límite por conexión depende de que el servidor informe bien la dirección de quien se conecta. Vercel lo hace, y acepta cualquier gimnasio adelante del dominio sin configurarlo de a uno. Si se publica en otro lado, hay que revisar las dos cosas.
 - El personal del gimnasio entra por acá mismo: la app reconoce qué es cada uno por su correo.
 - El socio cierra su sesión desde su Perfil, y el equipo, arriba a la derecha del panel. Se cierra solo en ese navegador.
 - Falta probar en un iPhone si, al entrar en Safari y después instalar la app, pide ingresar de nuevo.
@@ -742,6 +742,8 @@ Cómo seguimos:
 - [OK] El ingreso con código, con Better Auth: guarda los usuarios en nuestra base, así se mudan con ella.
 - [OK] Los correos de stage, con Resend (3.000 por mes y 100 por día gratis, que se comparten con otros proyectos). Dicen que son de stage en el remitente, en el asunto y adentro.
 - [Falta OK] Los correos de producción: con qué servicio y desde qué dominio.
+- [OK] La app de stage, en Vercel: el proyecto `persistencia-fit-stage`, en San Pablo, al lado de la base. Se actualiza con cada cambio que se sube a `main`.
+- Stage se nota en todas las pantallas, con un cartel amarillo arriba y "(Stage)" en el título. Los buscadores no la muestran.
 - [Falta OK] Para publicar la app, Netlify: su plan gratis permite uso comercial (300 créditos por mes; cada publicación gasta 15). El plan gratis de Vercel es solo para uso no comercial.
 
 ## Fuera de la demo
