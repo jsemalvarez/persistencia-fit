@@ -175,6 +175,28 @@ test('antes del minuto no sale otro correo, y después vale solo el último', as
   assert.equal((await llamar(entrar, { correo: ana, codigo: ultimoCodigo() })).estado, 200);
 });
 
+test('si ya usó el código, puede pedir otro sin esperar el minuto', async () => {
+  await ingresar();
+  const usado = ultimoCodigo();
+  await pasan(5);
+  assert.deepEqual((await llamar(pedir, { correo: ana })).datos, { espera: 60 });
+  assert.equal(correosMandados().length, 2);
+  if (usado !== ultimoCodigo()) assert.deepEqual((await llamar(entrar, { correo: ana, codigo: usado })).datos, { error: 'mal' });
+
+  // El nuevo todavía no lo usó: vuelve a esperar.
+  await pasan(5);
+  assert.ok((await llamar(pedir, { correo: ana })).datos.espera <= 55);
+  assert.equal(correosMandados().length, 2);
+  assert.equal((await llamar(entrar, { correo: ana, codigo: ultimoCodigo() })).estado, 200);
+});
+
+test('los códigos que usó también cuentan para el tope de cinco por hora', async () => {
+  for (let i = 0; i < 5; i += 1) assert.equal((await ingresar()).estado, 200);
+  assert.deepEqual((await llamar(pedir, { correo: ana })).datos, { error: 'muchos' });
+  await pasan(3600);
+  assert.equal((await ingresar()).estado, 200);
+});
+
 test('dos toques a la vez mandan un solo correo', async () => {
   const respuestas = await Promise.all([1, 2, 3].map(() => llamar(pedir, { correo: ana })));
   assert.deepEqual(respuestas.map((r) => r.estado), [200, 200, 200]);

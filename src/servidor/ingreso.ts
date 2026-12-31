@@ -10,10 +10,12 @@ type Pedido = { espera: number } | { error: 'desconocido' | 'muchos' | 'envio' }
 const ESPERA = 60; // segundos entre un código y el siguiente
 const CODIGOS_POR_HORA = 5; // por persona
 
-/** Le manda un código a quien puede entrar por esa puerta. Si le mandó uno hace menos de un minuto, sigue valiendo ese. */
+const claveDe = (puerta: Puerta, correo: string) => resumir(`codigo ${puerta.id} ${correo}`);
+
+/** Le manda un código a quien puede entrar por esa puerta. Si le mandó uno hace menos de un minuto y no lo usó, sigue valiendo ese. */
 export async function pedirCodigo(puerta: Puerta, correo: string, conexion: string): Promise<Pedido> {
   const deLaConexion = resumir(`conexion ${puerta.id} ${conexion}`);
-  const deLaPersona = resumir(`codigo ${puerta.id} ${correo}`);
+  const deLaPersona = claveDe(puerta, correo);
 
   const permiso = await puerta.trabajar(async (db) => {
     // Va antes de buscar el correo: si no, la respuesta igual diría quién puede entrar.
@@ -59,7 +61,10 @@ export async function entrar(puerta: Puerta, correo: string, codigo: string, cab
     return { error: (await quedaCodigo(correo)) ? ('mal' as const) : ('vencido' as const) };
   }
 
-  await puerta.trabajar((db) => enlazar(db, puerta, correo, sesion.response.user.id));
+  await puerta.trabajar(async (db) => {
+    await enlazar(db, puerta, correo, sesion.response.user.id);
+    await dejarDeEsperar(db, claveDe(puerta, correo));
+  });
   return { cookies: sesion.headers.getSetCookie() };
 }
 
@@ -98,6 +103,15 @@ async function ultimaHora(db: PoolClient, clave: string) {
     [clave],
   );
   return rows[0];
+}
+
+/** Ya usó el código: si sale y quiere volver a entrar, no tiene que esperar para pedir otro. El pedido queda un minuto más atrás, así sigue contando para el tope. */
+async function dejarDeEsperar(db: PoolClient, clave: string) {
+  await db.query(
+    `with ultimo as (delete from intentos where clave = $1 and en > now() - make_interval(secs => $2) returning clave, en)
+     insert into intentos (clave, en) select clave, en - make_interval(secs => $2) from ultimo`,
+    [clave, ESPERA],
+  );
 }
 
 async function anotar(db: PoolClient, clave: string) {

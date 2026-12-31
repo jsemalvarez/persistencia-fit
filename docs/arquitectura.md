@@ -212,7 +212,7 @@ Por qué un código y no otra cosa: la contraseña se olvida y termina en recepc
 Detalles:
 - [OK] Para volver a entrar (otro celular o sesión vencida) usa otro código, sin contraseña.
 - [OK] La sesión se guarda en la base, sin JWT: así se puede cortar al instante y también les sirve a las apps. [Supuesto] Se vence a los 90 días sin usar la app.
-- [Supuesto] Puede pedir otro código después de un minuto. Vale solo el último, por 5 minutos, y se anula al tercer error.
+- [Supuesto] Puede pedir otro código después de un minuto, o en el momento si el anterior ya lo usó. Vale solo el último, por 5 minutos, y se anula al tercer error.
 - [Supuesto] El gimnasio se reconoce por la dirección de la app (su subdominio), así el socio no lo elige.
 - Una app de tienda no tiene subdominio: hay que ver de qué otra forma sabe el gimnasio. Ver la pregunta 11.
 - Avisar que un correo no está cargado deja averiguar quién es socio, por eso hay límites. [Supuesto] Por hora: 5 códigos por socio y 50 correos desconocidos por conexión. El segundo es alto porque en el gimnasio todos salen por el mismo wifi.
