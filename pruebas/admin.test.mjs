@@ -22,6 +22,7 @@ const { POST: descansar } = await import('@/app/api/entrenamiento/descanso/route
 const { POST: pasar } = await import('@/app/api/entrenamiento/pasar/route');
 const { POST: terminar } = await import('@/app/api/entrenamiento/terminar/route');
 const { GET: pase } = await import('@/app/api/pase/route');
+const { PUT: elegirColor } = await import('@/app/api/perfil/color/route');
 const { POST: autorizarEntrada } = await import('@/app/api/dispositivos/route');
 const { DELETE: quitarEntrada } = await import('@/app/api/dispositivos/[id]/route');
 const { POST: leerEnLaEntrada } = await import('@/app/api/entrada/route');
@@ -498,6 +499,24 @@ test('sin entrar no se entrena, y el equipo del gimnasio tampoco', async () => {
 });
 
 const alertaDe = async (id, cookie) => (await llamar(sala, { cookie })).datos.gente.find((persona) => persona.id === id).alerta;
+
+test('el socio elige su color y la app lo toma; el equipo no tiene uno para elegir', async () => {
+  await agregarSocio();
+  const cookie = await ingresar();
+  const elegir = async (datos, opciones) => {
+    const respuesta = await llamar(elegirColor, { datos, cookie, ...opciones });
+    return [respuesta.estado, respuesta.datos.error];
+  };
+  assert.deepEqual(await elegir({ color: 'violeta' }), [200, undefined]);
+  for (const datos of [{}, { color: 'celeste' }, { color: ['rojo'] }]) assert.deepEqual(await elegir(datos), [400, 'color']);
+  assert.equal((await llamar(sesion, { cookie })).datos.color, 'violeta');
+
+  assert.deepEqual(await elegir({ color: 'rojo' }, { cookie: '' }), [401, 'sesion']);
+  assert.deepEqual(await elegir({ color: 'rojo' }, { lugar: otro.nombre }), [401, 'sesion']);
+  carla = `nora${numero}@${dominio}`; // ahora entra alguien del equipo
+  await agregarStaff();
+  assert.deepEqual(await elegir({ color: 'rojo' }, { cookie: await ingresar() }), [403, 'permiso']);
+});
 
 test('el pase es del socio que entró, y el equipo no tiene', async () => {
   const id = await agregarSocio();

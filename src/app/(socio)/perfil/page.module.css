@@ -1,0 +1,40 @@
+.perfil {
+  display: flex;
+  flex-direction: column;
+  padding: calc(24px + env(safe-area-inset-top)) max(var(--margen), 50% - 195px) 20px;
+}
+
+.perfil h1 {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.disco {
+  align-self: center;
+  width: 160px;
+  margin-top: 8px;
+}
+
+.perfil h2 {
+  margin-top: 12px;
+  font-size: 28px;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.correo {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 17px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Al fondo de la pantalla, lejos de los colores. */
+.salir {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 16px;
+}

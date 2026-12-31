@@ -219,7 +219,7 @@ Detalles:
 - Para producción hace falta un servicio de envío de correos. Mientras tanto, el código aparece en la consola.
 - Al publicar hay que revisar dos cosas: que el servidor informe bien la dirección de quien se conecta (de eso depende el límite por conexión) y que el plan gratis permita un subdominio por gimnasio.
 - El personal del gimnasio entra por acá mismo: la app reconoce qué es cada uno por su correo.
-- Falta "Cerrar sesión" en el Perfil del socio.
+- El socio cierra su sesión desde su Perfil, y el equipo, arriba a la derecha del panel. Se cierra solo en ese navegador.
 - Falta probar en un iPhone si, al entrar en Safari y después instalar la app, pide ingresar de nuevo.
 
 ## Super admin
@@ -407,7 +407,7 @@ Detalles:
 - [Supuesto] Si entró más de una vez en el día, dice la última hora. A la medianoche del gimnasio vuelve a "Todavía no entró".
 - Si la app quedó abierta desde ayer, al volver a mirarla se pone al día sola.
 - Todavía faltan en el código la próxima clase y la campana. Llegan con las pantallas que abren.
-- [OK] Por la misma razón, el menú de abajo arranca con Inicio y Rutina, y suma cada sección cuando existe su pantalla. [Supuesto] Mientras sean dos van a la par; con las cinco, Rutina pasa al centro.
+- [OK] Por la misma razón, el menú de abajo tiene Inicio, Rutina y Perfil, y suma cada sección cuando existe su pantalla. Con tres, Rutina ya queda en el centro. [Supuesto] Por ahora van a la par: Rutina se destaca cuando estén las cinco.
 - La cuota se ve siempre, con la fecha de vencimiento. Solo informa: vencida o no, la app se usa igual.
 
 | Estado | Lo que ve el socio |
@@ -494,6 +494,18 @@ Detalles:
 - [Supuesto] Las cuatro semanas son los últimos 28 días, contando hoy, aunque mire otro mes.
 - [Supuesto] El calendario llega hasta el mes de su primer entrenamiento.
 - [Supuesto] "Menos series" elige entre los músculos que trabajó; los que no trabajó se ven apagados en la figura.
+
+## Perfil del socio
+
+Tiene su nombre y su correo, el color de la app y "Cerrar sesión".
+
+- [OK] Elige entre seis colores; arranca en azul. Cambia toda la app apenas lo toca, sin botón de guardar. Si no se pudo guardar, vuelve al que tenía y lo explica.
+- Cada color trae otro de contraste, para los avisos y para cuando se pasa del descanso. Ese no se elige.
+- El color es del socio y no del celular: si entra en otro, ve el mismo. También es el del saludo en la pantalla de la entrada. En la sala no se usa.
+- Lo puede cambiar solo él. Lo controla la base.
+- [Supuesto] El nombre y el correo no los puede tocar: los corrige el admin, porque con el correo se entra.
+- [Supuesto] "Cerrar sesión" no pide confirmar. Un entrenamiento abierto queda como está, y al volver a entrar lo retoma.
+- El equipo no tiene Perfil todavía, y usa siempre el azul.
 
 ## La sala del instructor
 
