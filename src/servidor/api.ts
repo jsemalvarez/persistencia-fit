@@ -1,3 +1,4 @@
+import { entradaDelPedido } from '@/servidor/entrada';
 import { esDeLaPlataforma, type Gimnasio, gimnasioDelPedido } from '@/servidor/gimnasio';
 import { personaDeLaSesion } from '@/servidor/ingreso';
 import { type Persona, type Puerta, PUERTA_DE_LA_PLATAFORMA, puertaDelGimnasio } from '@/servidor/puertas';
@@ -56,6 +57,14 @@ export const conAdmin = <C>(atender: (pedido: Request, quien: { gimnasio: Gimnas
   conEquipo<C>(async (pedido, { gimnasio, persona }, contexto) =>
     persona.rol === 'admin' ? atender(pedido, { gimnasio, admin: persona }, contexto) : responder({ error: 'permiso' }, 403),
   );
+
+/** Para lo que hace el equipo que lee los pases en la puerta. No es una persona: que alguien haya entrado ahí con su correo no alcanza. */
+export const conEntrada = (atender: (pedido: Request, quien: { gimnasio: Gimnasio; entrada: { id: string; cookie: string } }) => Promise<Response>) =>
+  conPuerta(async (pedido, { gimnasio }) => {
+    if (!gimnasio) return responder({ error: 'direccion' }, 404);
+    const entrada = await entradaDelPedido(gimnasio, pedido.headers);
+    return entrada ? atender(pedido, { gimnasio, entrada }) : responder({ error: 'sesion' }, 401);
+  });
 
 /** Lo que se mandó, sin revisar: puede faltar o ser cualquier cosa. */
 export const leerDatos = async (pedido: Request) => Object(await pedido.json().catch(() => null)) as Record<string, unknown>;

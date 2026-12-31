@@ -19,7 +19,18 @@ const momento = (dias, horas = 0) => new Date(lunes.getTime() + (dias * 24 + hor
 const vino = async () => (await semanaDelSocio(gimnasio, socio)).vino;
 
 test('sin ingresos ni rutina, la semana está vacía y no hay meta', async () => {
-  assert.deepEqual(await semanaDelSocio(gimnasio, socio), { vino: [], hoy, meta: null });
+  assert.deepEqual(await semanaDelSocio(gimnasio, socio), { vino: [], hoy, entro: null, meta: null });
+});
+
+test('dice a qué hora entró hoy: ni la de ayer ni, si vino dos veces, la primera', async () => {
+  const entro = async () => (await semanaDelSocio(gimnasio, socio)).entro;
+  await entrar(new Date(momento(hoy).getTime() - 1));
+  assert.equal(await entro(), null);
+  await entrar(momento(hoy));
+  assert.equal(await entro(), '00:00');
+  const recien = new Date();
+  await entrar(recien);
+  assert.equal(await entro(), new Intl.DateTimeFormat('es-AR', { timeStyle: 'short', hourCycle: 'h23', timeZone: ZONA }).format(recien));
 });
 
 test('van los días en orden, y uno solo aunque haya entrado dos veces', async () => {

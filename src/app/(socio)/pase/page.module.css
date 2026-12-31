@@ -1,0 +1,92 @@
+/* El suelo ocupa lo que sobra: en un celular bajo se ve apenas, para que el código entre sin deslizar. */
+.pase {
+  --alto-piso: clamp(40px, 100svh - 600px, 244px);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(14px + env(safe-area-inset-top)) max(var(--margen), 50% - 195px) calc(var(--alto-piso) + 23px);
+  overflow: clip;
+}
+
+.piso {
+  position: absolute;
+  top: calc(100% - var(--alto-piso));
+  left: 0;
+  right: 0;
+  height: 244px;
+}
+
+/* La luz que sale del horizonte */
+.piso::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 760px;
+  height: 380px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle 380px at 50% 100%, color-mix(in srgb, var(--luz) 36%, transparent), transparent);
+}
+
+.pase > :not(.piso) {
+  position: relative;
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.encabezado h1 {
+  font-family: var(--fuente-texto);
+  font-size: 18px;
+}
+
+.encabezado a {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -13px;
+  color: var(--texto);
+}
+
+.frase {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  max-width: 330px;
+  padding: 12px 0 20px;
+  font-family: var(--fuente-titulo);
+  font-size: min(38px, 10.5vw);
+  font-weight: 600;
+  line-height: 1.14;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 0 26px color-mix(in srgb, var(--luz) 40%, transparent);
+}
+
+/* Siempre del mismo tamaño: si falta el código, lo demás no se mueve. */
+.codigo {
+  flex: none;
+  display: grid;
+  align-content: center;
+  width: 270px;
+  height: 270px;
+  background: var(--panel);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--luz) 40%, transparent);
+}
+
+.codigo > [role='alert'] {
+  padding: 20px;
+}
+
+.donde {
+  min-height: 1.4em; /* el lugar queda aunque no diga nada */
+  margin-top: 22px;
+  font-size: 18px;
+}

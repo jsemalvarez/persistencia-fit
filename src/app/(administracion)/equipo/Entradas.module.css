@@ -1,0 +1,53 @@
+.entradas {
+  margin-top: 44px;
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.titulo h2 {
+  font-size: 26px;
+}
+
+.titulo p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 17px;
+}
+
+.titulo button {
+  width: auto;
+}
+
+.entradas ul {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--luz) 33%, transparent);
+  background: var(--panel);
+  list-style: none;
+}
+
+.entradas ul:empty {
+  display: none;
+}
+
+.entradas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 16px;
+}
+
+.entradas li + li {
+  border-top: 1px solid color-mix(in srgb, var(--luz) 20%, transparent);
+}
+
+.entradas li button {
+  flex: none;
+}

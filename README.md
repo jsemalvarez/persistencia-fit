@@ -2,7 +2,7 @@
 
 App para gimnasios: el socio entrena con su rutina en el celular y el instructor ve la sala en vivo.
 
-Estado: recién empieza. El socio ya puede entrar con su correo y un código, y ver su Inicio: qué día de la rutina le toca, los días que vino en la semana, cómo está su cuota y el último aviso del gimnasio. Desde ahí o desde el menú abre Mi rutina, con los ejercicios de cada día, cuáles ya hizo esta semana y cómo se hace cada ejercicio. Ahí entrena: marca cada serie, con el descanso, y al terminar ve el resumen de lo que hizo. El admin del gimnasio entra por el mismo lugar, ve la lista de sus socios, y los crea y edita. En Equipo suma a otros admins y a los instructores. El instructor también entra por ahí, a la sala: ve en vivo quién está entrenando, en qué ejercicio y si está en serie o descansando. Arriba van los que conviene recibir: quien viene por primera vez o vuelve después de una semana. Al tocar a alguien ve sus series de hoy y las de la última vez, puede corregir una que quedó mal anotada, y ajustarle la carga o cambiarle el ejercicio, solo por hoy o también en su rutina. Los dos ven la sala y la lista de socios, y pueden abrir a un socio y cargarle la rutina: cuántos días por semana y los ejercicios de cada día. El super admin tiene su propia entrada, donde ve los gimnasios y crea otros.
+Estado: recién empieza. El socio ya puede entrar con su correo y un código, y ver su Inicio: qué día de la rutina le toca, los días que vino en la semana, cómo está su cuota y el último aviso del gimnasio. Desde ahí o desde el menú abre Mi rutina, con los ejercicios de cada día, cuáles ya hizo esta semana y cómo se hace cada ejercicio. Ahí entrena: marca cada serie, con el descanso, y al terminar ve el resumen de lo que hizo. Desde el Inicio también abre su pase: el QR para entrar al gimnasio, que cambia solo. Lo lee con la cámara una tablet o una compu que el admin deja en la puerta: saluda al socio y anota que entró. Al celular del socio le aparece a qué hora entró, y la rutina queda a un toque. El admin del gimnasio entra por el mismo lugar, ve la lista de sus socios, y los crea y edita. En Equipo suma a otros admins y a los instructores. El instructor también entra por ahí, a la sala: ve en vivo quién está entrenando, en qué ejercicio y si está en serie o descansando. Arriba van los que conviene recibir: quien viene por primera vez o vuelve después de una semana. Al tocar a alguien ve sus series de hoy y las de la última vez, puede corregir una que quedó mal anotada, y ajustarle la carga o cambiarle el ejercicio, solo por hoy o también en su rutina. Los dos ven la sala y la lista de socios, y pueden abrir a un socio y cargarle la rutina: cuántos días por semana y los ejercicios de cada día. Ahí mismo, o desde la sala, le cargan la entrada si se olvidó de mostrar su pase. El super admin tiene su propia entrada, donde ve los gimnasios y crea otros.
 
 ## Correrlo
 
@@ -22,6 +22,14 @@ npm run dev
 Abre en http://vertice.localhost:3100: la primera parte de la dirección dice de qué gimnasio es. La base queda en el puerto 5440 y solo se puede entrar desde la misma máquina.
 
 Para entrar como socio, usá `martin@example.com` o `lucia@example.com`; como admin del gimnasio, `carla@example.com`; como instructor, `diego@example.com`. No sale ningún correo: el código aparece en la consola donde corre `npm run dev`. Para volver a ver el ingreso, abrí una ventana de incógnito.
+
+Para probar la entrada con una sola compu:
+
+1. Entrá como `carla@example.com`, abrí Equipo y tocá "Usar este equipo".
+2. En otra pestaña entrá como `martin@example.com`, tocá QR y sacale una foto al código con el celular.
+3. Mostrale la foto a la cámara enseguida: sirve un minuto como mucho. La pestaña de Martín vuelve sola al Inicio, que cambia porque ya entró.
+
+Para empezar de nuevo con Martín sin haber entrado, corré `npm run db:demo`.
 
 El panel del super admin está en http://admin.localhost:3100. Para poder entrar, primero agregate:
 

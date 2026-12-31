@@ -2,8 +2,8 @@ import type { MouseEvent } from 'react';
 import type { Ficha } from '@/comun/sala';
 import { Aviso } from '@/ui/Aviso';
 import { Boton, BotonBorde } from '@/ui/Boton';
-import estilos from './HojaConCruz.module.css';
-import { useGuardar } from './useGuardar';
+import estilos from '../HojaConCruz.module.css';
+import { useGuardar } from '../useGuardar';
 
 const AVISOS = {
   no_existe: { titulo: 'Ya no tiene ese ejercicio', texto: 'Se lo cambiaron mientras tanto. Cerrá para ver cómo quedó.' },

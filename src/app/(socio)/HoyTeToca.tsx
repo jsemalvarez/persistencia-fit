@@ -7,8 +7,11 @@ import estilos from './HoyTeToca.module.css';
 import { NombreDelDia } from './NombreDelDia';
 import { Terminar } from './Terminar';
 
-/** Lo primero del Inicio: qué día de la rutina toca, con los músculos que trabaja. Si dejó un entrenamiento abierto, por dónde iba. */
-export function HoyTeToca({ rutina }: { rutina: Rutina | null }) {
+/**
+ * Lo primero del Inicio: qué día de la rutina toca, con los músculos que trabaja. Si dejó un entrenamiento abierto, por dónde iba.
+ * Lo que sigue después de entrar al gimnasio es la rutina: ahí su botón pasa a ser el principal.
+ */
+export function HoyTeToca({ rutina, yaEntro }: { rutina: Rutina | null; yaEntro: boolean }) {
   const enCurso = rutina?.enCurso;
   const dia = rutina?.dias[enCurso?.dia ?? rutina.toca];
   return (
@@ -28,6 +31,8 @@ export function HoyTeToca({ rutina }: { rutina: Rutina | null }) {
                 <p>{contar(dia.ejercicios.length, 'ejercicio')}</p>
                 {rutina.loDeHoy ? (
                   <EnlaceBoton href={`/rutina/resumen/${rutina.loDeHoy}`}>Ver lo de hoy</EnlaceBoton>
+                ) : yaEntro ? (
+                  <EnlacePrincipal href="/rutina">Ir a mi rutina</EnlacePrincipal>
                 ) : (
                   <EnlaceBoton href="/rutina">Ver mi rutina</EnlaceBoton>
                 )}

@@ -19,7 +19,8 @@ export function quienesEntrenan(gimnasio: Gimnasio, socio: string | null = null)
          floor(extract(epoch from u.registrada_en) * 1000)::float8 as ultima,
          case when u.descansando then u.dura end as descanso,
          floor(extract(epoch from coalesce(u.registrada_en + make_interval(secs => coalesce(u.descanso_seg, 0)), s.inicio)) * 1000)::float8 as desde,
-         case when falto.dias is null or falto.dias >= $3 then json_build_object('dias', falto.dias, 'hablo', q.nombre) end as alerta
+         case when falto.dias is null or falto.dias >= $3 then json_build_object('dias', falto.dias, 'hablo', q.nombre) end as alerta,
+         falta_la_entrada(o.id) as "sinEntrada"
        from sesiones s
        join socios o on o.id = s.socio_id
        left join staff q on q.id = s.hablado_por

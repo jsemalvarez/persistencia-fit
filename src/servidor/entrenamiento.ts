@@ -124,11 +124,25 @@ export async function descansoDe(db: PoolClient, sesion: string | null): Promise
   return rows[0] ?? null;
 }
 
-/** Abre un entrenamiento con ese día de su rutina. Si ya tenía uno abierto, sigue con ese. */
-export async function empezarEntrenamiento(gimnasio: Gimnasio, socioId: string, diaId: string): Promise<{ id: string } | { error: 'no_existe' }> {
+/**
+ * Abre un entrenamiento con ese día de su rutina. Si ya tenía uno abierto, sigue con ese.
+ * Si hoy no mostró su pase no lo abre, para poder avisarle. Con igual, empieza lo mismo: ya lo sabe.
+ */
+export async function empezarEntrenamiento(
+  gimnasio: Gimnasio,
+  socioId: string,
+  diaId: string,
+  igual = false,
+): Promise<{ id: string } | { error: 'no_existe' | 'sin_entrada' }> {
   if (!esId(diaId)) return { error: 'no_existe' };
-  const { rows } = await comoSocio(gimnasio.id, socioId, (db) => db.query<{ id: string | null }>('select empezar_entrenamiento($1) as id', [diaId]));
-  return rows[0].id ? { id: rows[0].id } : { error: 'no_existe' };
+  return comoSocio(gimnasio.id, socioId, async (db) => {
+    if (!igual) {
+      const { rows: [{ falta }] } = await db.query<{ falta: boolean }>('select sesion_abierta() is null and falta_la_entrada($1) as falta', [socioId]);
+      if (falta) return { error: 'sin_entrada' as const };
+    }
+    const { rows: [{ id }] } = await db.query<{ id: string | null }>('select empezar_entrenamiento($1) as id', [diaId]);
+    return id ? { id } : { error: 'no_existe' as const };
+  });
 }
 
 const RECHAZOS = { fuera_del_dia: 'ejercicio', otra_serie: 'otra_serie' } as const;

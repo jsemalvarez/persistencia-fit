@@ -3,9 +3,9 @@ import { comoSeEscribe, type Escrito, PesoYReps } from '@/app/PesoYReps';
 import { type ErroresDeSerie, leerSerie, type SerieGuardada } from '@/comun/entrenamiento';
 import { Aviso } from '@/ui/Aviso';
 import { Boton } from '@/ui/Boton';
-import { HojaConCruz } from './HojaConCruz';
-import estilos from './HojaConCruz.module.css';
-import { useGuardar } from './useGuardar';
+import { HojaConCruz } from '../HojaConCruz';
+import estilos from '../HojaConCruz.module.css';
+import { useGuardar } from '../useGuardar';
 
 const AVISOS = {
   no_existe: { titulo: 'Esa serie ya no está', texto: 'La deshicieron desde el celular. Cerrá para ver cómo quedó.' },

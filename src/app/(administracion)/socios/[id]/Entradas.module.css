@@ -1,0 +1,75 @@
+.entradas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  margin-top: 28px;
+}
+
+.entradas h2 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.entradas p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 17px;
+}
+
+.entradas ol {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  min-width: min(100%, 320px);
+  max-width: 460px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entradas li > * {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  align-content: center;
+  width: 100%;
+  min-height: 74px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Solo los que se pueden tocar tienen borde. */
+.entradas button {
+  border-color: color-mix(in srgb, var(--luz) 33%, transparent);
+  background: var(--panel);
+}
+
+.entradas button:active {
+  background: color-mix(in srgb, var(--luz) 13%, var(--panel));
+}
+
+.entradas [data-hoy] > * {
+  color: #fff;
+}
+
+.entradas i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--luz) 45%, transparent);
+  border-radius: 50%;
+}
+
+.entradas [data-vino] i {
+  border-color: var(--luz);
+  background: var(--luz);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--luz) 45%, transparent);
+}

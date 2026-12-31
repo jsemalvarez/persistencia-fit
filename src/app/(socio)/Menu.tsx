@@ -9,7 +9,7 @@ const SECCIONES = [
   { nombre: 'Rutina', ruta: '/rutina', icono: 'M3 9.5V14.5M6.5 6V18M17.5 6V18M21 9.5V14.5M6.5 12H17.5' },
 ];
 
-/** El menú del socio. No aparece mientras hace un ejercicio, ni en el resumen. */
+/** El menú del socio. No aparece mientras hace un ejercicio, ni en el resumen, ni en su pase. */
 export function Menu() {
-  return usePathname().startsWith('/rutina/') ? null : <MenuDeAbajo secciones={SECCIONES} />;
+  return /^\/(rutina\/|pase$)/.test(usePathname()) ? null : <MenuDeAbajo secciones={SECCIONES} />;
 }

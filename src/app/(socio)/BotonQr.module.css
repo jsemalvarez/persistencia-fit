@@ -1,0 +1,33 @@
+/* Se toca un poco más de lo que se ve. */
+.qr {
+  flex: none;
+  padding: 4px 0;
+  color: var(--sobre-luz);
+  text-decoration: none;
+}
+
+.qr span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 13px 0 11px;
+  background: var(--luz);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--luz) 53%, transparent);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.qr[data-apagado] {
+  color: var(--luz);
+}
+
+.qr[data-apagado] span {
+  border: 1px solid;
+  background: var(--panel);
+  box-shadow: none;
+}
+
+.qr:active {
+  opacity: 0.8;
+}

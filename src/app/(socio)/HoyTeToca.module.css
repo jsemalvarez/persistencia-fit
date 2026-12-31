@@ -44,9 +44,12 @@
   margin: 2px 0 6px;
 }
 
+/* Lo que dice entra en un renglón también en un celular angosto. */
 .texto :is(a, button) {
   max-width: 160px;
   margin-top: 26px;
+  padding-inline: 6px;
+  font-size: min(18px, 14cqi);
 }
 
 .sinRutina {

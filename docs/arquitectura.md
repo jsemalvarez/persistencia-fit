@@ -75,7 +75,7 @@ Todas llevan `id` y `gimnasio_id`, salvo `gimnasios`, `super_admins` y las de `u
 ### Personas y dispositivos
 - `staff`: rol (`admin` | `instructor` | `recepcion`), nombre, apellido, email, `usuario_id` (vacío hasta que entra). Más adelante, foto y bio pública.
 - `socios`: nombre, apellido, email, teléfono en formato internacional, fecha de nacimiento, fecha de alta, estado, `codigo_kiosco` (cifrado), `usuario_id` (opcional), acepta contacto por WhatsApp, `color` (`azul` | `verde` | `amarillo` | `naranja` | `rojo` | `violeta`; arranca en azul).
-- `dispositivos`: tipo (`entrada` | `kiosco` | `instructor`), nombre.
+- `dispositivos`: tipo (`entrada`; más adelante, `kiosco` e `instructor`), `clave` (un resumen), `autorizado_por`, `quitado_en` (vacío mientras sirve). Más adelante, un nombre.
 - `usuarios`, `usuario_sesiones`, `usuario_cuentas`, `usuario_codigos`: quién puede entrar, sus sesiones abiertas y los códigos de 6 números. Son de Better Auth.
 - `super_admins`: nombre, email, `usuario_id` (vacío hasta que entra). No son de ningún gimnasio.
 - `intentos`: cuándo se pidió cada código, para poner un límite. Guarda un resumen cifrado, no el correo, y se borra al día siguiente. No lleva `gimnasio_id`.
@@ -93,11 +93,11 @@ Ya están creadas. Faltan las plantillas y el equipamiento: se suman con las vis
 - El catálogo común está en `db/ejercicios-datos.mjs` y se carga con `npm run db:ejercicios`. Son 100 ejercicios, la primera tanda: la idea es llegar a unos 350. Los nombres y los músculos son nuestros, no salen del catálogo de otra app, y un instructor los tiene que revisar antes de que los usen socios. Con dibujo en movimiento hay cinco.
 
 ### Asistencia y avisos
-- `ingresos`: socio, fecha y hora, medio (`qr` | `codigo` | `recepcion`), dispositivo o persona que lo registró.
+- `ingresos`: socio, fecha y hora, dispositivo o persona que lo registró. De eso sale por qué medio fue: no se guarda aparte.
 - `avisos`: texto, desde, hasta (el último día que se ve; puede faltar), quién lo cargó.
 - Clases y reservas: se definen al diseñar cómo se reserva.
 
-`ingresos` ya está creada, con el socio y la hora. El medio y quién lo registró se suman con el QR; hasta entonces la app solo la lee. `avisos` también, sin quién lo cargó: se suma con recepción.
+`ingresos` ya está creada. Si lo cargaron a mano dice quién y cuándo (`cargado_por`, `cargado_en`); si no, qué equipo lo leyó. `avisos` también, sin quién lo cargó: se suma con recepción.
 
 ### Entrenamiento
 - `sesiones`: socio, `rutina_dia_id` (vacío si es sesión libre), origen (`celular` | `kiosco` | `instructor`), inicio, fin, estado, **`esfuerzo`** (1 a 10, opcional).
@@ -244,7 +244,7 @@ Para crear uno carga el nombre, la dirección de su app, y el nombre, apellido y
 Es lo que ven el admin y el instructor al entrar, por la dirección del gimnasio y con un código, igual que un socio. Está pensado para la computadora, y también entra en un celular. Tiene dos pantallas:
 
 - **Socios**: la lista por apellido, con el correo de cada uno y quién está sin rutina. Desde ahí se crea un socio. Al tocar uno se abre su página, con la rutina que usa hoy. Ahí se le carga una, y se corrigen sus datos: nombre, apellido y correo.
-- **Equipo**: los que trabajan en el gimnasio, con su rol. Desde ahí un admin suma a otros admins y a los instructores, o corrige sus datos: nombre, apellido, correo y rol.
+- **Equipo**: los que trabajan en el gimnasio, con su rol. Desde ahí un admin suma a otros admins y a los instructores, o corrige sus datos: nombre, apellido, correo y rol. También es donde deja una tablet o una compu en la entrada: ver "La pantalla de la entrada".
 
 De los socios:
 
@@ -263,7 +263,7 @@ Del equipo:
 
 Del instructor:
 
-- Entra a la sala: ver "La sala del instructor". Desde Socios ve la página de cada uno y le carga la rutina. No puede crear socios ni cambiar sus datos, y Equipo para él no existe.
+- Entra a la sala: ver "La sala del instructor". Desde Socios ve la página de cada uno, le carga la rutina y la entrada si se olvidó. No puede crear socios ni cambiar sus datos, y Equipo para él no existe.
 - El menú tiene Sala y Socios. Rutinas y Perfil se suman cuando existan sus pantallas.
 
 De todo el panel:
@@ -316,29 +316,79 @@ Primero se eligen los días por semana y aparecen todos, uno abajo del otro. Cad
 - Un nombre no se repite, tampoco con los comunes. Da lo mismo si cambian las mayúsculas o las tildes.
 - Todavía no se pueden borrar. No tienen dibujo en movimiento: el socio ve la figura con los músculos.
 
+**Las entradas.** Arriba de la rutina están sus últimos siete días, con los que vino encendidos. Desde ahí se le carga la que falta: ver "Si se olvida".
+
 ## Check-in
 
 1. El socio toca el QR, al lado de la campana en el inicio, y muestra su pase. La pantalla lleva el código y una frase que cambia cada día.
 2. Lo lee un equipo del gimnasio en la entrada, y se crea la fila en `ingresos`.
-3. La app le confirma la hora. Si vuelve después de faltar, ahí le pregunta qué pasó.
+3. El pase se cierra solo y vuelve al Inicio, que ya dice a qué hora entró y destaca "Ir a mi rutina". Si vuelve después de faltar, ahí le pregunta qué pasó: eso falta en el código.
 
-La asistencia y la racha se cuentan con el check-in, no con "Empezar". Si alguien se olvida, recepción puede cargarlo.
+La asistencia y la racha se cuentan con el check-in, no con "Empezar". Si alguien se olvida, el equipo se lo carga: ver "Si se olvida".
 
 Detalles:
-- [Supuesto] El QR cambia solo cada 30 segundos, para que no se pueda pasar por captura. No se muestra la cuenta.
-- [Supuesto] La frase es la misma para todos en el día y sale de una lista nuestra. Habla de venir, nunca de cargas ni del cuerpo.
-- [Supuesto] Si toca "Empezar" sin check-in, la app le avisa que ese día no cuenta en su semana, pero lo deja seguir. El aviso se suma cuando exista el QR.
+- [Supuesto] El QR cambia solo cada 30 segundos, para que no se pueda pasar por captura. No se muestra la cuenta. El anterior sirve un turno más, porque puede cambiar justo cuando lo leen: una captura vale un minuto como mucho.
+- [Supuesto] Después de leerlo no hay una pantalla aparte que diga "Listo, Martín": el Inicio ya lo dice, y la rutina queda a un toque.
+- El celular se entera de que se lo leyeron porque pregunta cada 2 segundos mientras el pase está a la vista. Si es la misma visita no se cierra: la pantalla de la entrada le dice que ya había entrado.
+- El código dice qué socio es y de qué momento, con una firma que solo puede hacer el servidor. No se guarda en la base, y en otro gimnasio no sirve.
+- [Supuesto] El pase necesita conexión. Si se corta, el último código queda a la vista hasta que vence; después la pantalla lo explica en su lugar, y vuelve sola.
+- [Supuesto] La frase es la misma para todos en el día y sale de una lista nuestra de 20. Habla de venir, nunca de cargas ni del cuerpo.
+- El QR va oscuro sobre blanco con cualquier color de la app, porque es como lo leen las cámaras.
+
 - "Prefiero no decirlo" es una respuesta más y también conserva la racha.
 - [Supuesto] Si no elige ninguna opción, la racha se corta.
 - [Supuesto] La pregunta aparece a partir de `retencion_bajo_desde` días sin venir.
 - [Supuesto] Si marca enfermedad o lesión, le sugerimos hablar con su instructor antes de empezar.
+
+### Si se olvida
+
+**El socio se entera al empezar.** Si toca "Empezar" y hoy no entró, la app le dice "Todavía no marcaste la entrada", con dos botones: "Mostrar mi pase" y "Empezar igual". Entrena lo mismo, pero ese día no cuenta en su semana hasta que se la carguen.
+- Aparece solo donde hay un equipo leyendo los pases. En un gimnasio sin entrada no hay nada que marcar.
+- [Supuesto] Se lo dice al tocar el botón, y no antes: puede estar mirando la rutina en su casa.
+
+**El equipo se la carga desde dos lugares.**
+- En la sala, en la ficha de quien entrena sin haber entrado: "No marcó la entrada", con un botón que la carga de una. Tampoco aparece donde nadie lee los pases.
+- En la página del socio, en Entradas. Se toca el día que vino y se confirma. Los días con borde se pueden tocar: los que faltan y los que se cargaron a mano. Si fue un error, esos se quitan desde ahí; los que leyó la entrada, no.
+
+Detalles:
+- Queda quién la cargó. El socio no ve ninguna diferencia: para él es un día que vino.
+- [Supuesto] La puede cargar cualquiera del equipo, también recepción cuando tenga su pantalla.
+- [Supuesto] Se puede hasta seis días para atrás. Un día que ya tiene entrada queda como estaba.
+- [Supuesto] La hora es la de cuando empezó a entrenar ese día. Si no entrenó con la app, la de ese momento o, para otro día, el mediodía: en la base hace falta alguna. En el panel, de esas se ve quién la cargó y no la hora.
+
+### La pantalla de la entrada
+
+[OK] Una tablet o una compu del gimnasio lee el pase con su cámara. Se abre en `/entrada` y queda siempre en esa pantalla.
+
+1. Se ve a sí mismo en un cuadrado, como en un espejo, y abajo "Mostrá tu pase".
+2. Al leerlo dice "Hola, Martín" y "Entraste a las 18:05", con el color del socio y un tilde sobre la imagen.
+3. El saludo queda mientras el celular siga ahí, y como mínimo 5 segundos. El que viene atrás no espera: apenas muestra el suyo, cambia.
+
+Cómo se deja un equipo en la entrada:
+- Un admin entra al panel desde ese equipo y en Equipo toca "Usar este equipo". Ahí se cierra su sesión, así nadie que pase por la puerta puede abrir el panel.
+- Ese equipo se reconoce por una clave propia, no por una persona. Solo puede leer pases: ni ver socios ni nada más. Lo controla la base.
+- En Equipo están los que hay, desde cuándo y quién los autorizó. "Quitar" los corta al instante, por si se rompe uno o se lo llevan.
+- [Supuesto] Lo hace solo un admin. Un gimnasio puede tener más de una entrada.
+- Para volver al panel desde ahí hay que entrar de nuevo con el correo. En el ingreso de ese equipo aparece "Volver a la entrada".
+
+Detalles:
+- [Supuesto] Si alguien muestra el pase otra vez antes de las 2 horas, es la misma visita: dice "Ya habías entrado a las 18:05" y no anota otra. Así también se nota si le pasó el código a otro.
+- [Supuesto] La cuota vencida no frena la entrada ni se muestra: esa pantalla la ve cualquiera. Tampoco aparece el apellido.
+- Si el código no sirve, pide abrir el pase de nuevo. Si no hay conexión, lo dice y sigue probando mientras el celular esté ahí.
+- Si falta el permiso de la cámara, no hay ninguna o la usa otro programa, lo explica. Si la desenchufan y vuelve, arranca sola.
+- La pantalla no se apaga mientras la página está abierta, si el navegador lo permite.
+- Las imágenes se miran en el equipo y se descartan: no se guardan ni se mandan. No reconoce caras, solo el código.
+- La cámara anda solo en una dirección segura (https) o en la misma máquina. Hasta publicar la app no se puede probar en una tablet.
+- El código lo lee `jsqr` (Apache 2.0) y lo dibuja `uqr` (MIT).
+- [Supuesto] Se usa la cámara de adelante. Falta poder elegir otra desde la pantalla: por ahora se elige en el navegador.
+- [OK] La lectura con la cámara se prueba en stage, donde hay https. Falta hacerlo con una tablet de verdad, en la luz de un gimnasio.
 
 ## Pantalla de inicio del socio
 
 | Momento | Qué cambia |
 |---|---|
 | Todavía no entró | El QR está encendido y "Ver mi rutina" queda en segundo plano |
-| Ya entró | Dice a qué hora entró y destaca "Ir a mi rutina" |
+| Ya entró | En lugar de la fecha dice "Entraste a las 18:05", el QR se apaga, su semana enciende el día y destaca "Ir a mi rutina" |
 | Dejó un entrenamiento abierto | Dice por qué ejercicio y qué serie va, y destaca "Seguir". Si ya hizo todo, "Terminar" |
 | Ya entrenó hoy | Muestra qué le toca la próxima y deja ver lo de hoy |
 
@@ -353,7 +403,10 @@ Detalles:
 - [Supuesto] Si entra dos veces en el mismo día, cuenta uno.
 - [Supuesto] El aviso que se ve es el que empezó último, entre los que se ven hoy. Cuando termina, vuelve el anterior. Si no hay ninguno, ese renglón no aparece.
 - El aviso se lee entero en el Inicio. Cuando exista la pantalla de avisos, el renglón la abre.
-- Todavía faltan en el código la próxima clase, el QR con la hora de entrada y la campana: llegan con las pantallas que abren.
+- El QR abre el pase, también apagado: sirve si sale y vuelve a entrar.
+- [Supuesto] Si entró más de una vez en el día, dice la última hora. A la medianoche del gimnasio vuelve a "Todavía no entró".
+- Si la app quedó abierta desde ayer, al volver a mirarla se pone al día sola.
+- Todavía faltan en el código la próxima clase y la campana. Llegan con las pantallas que abren.
 - [OK] Por la misma razón, el menú de abajo arranca con Inicio y Rutina, y suma cada sección cuando existe su pantalla. [Supuesto] Mientras sean dos van a la par; con las cinco, Rutina pasa al centro.
 - La cuota se ve siempre, con la fecha de vencimiento. Solo informa: vencida o no, la app se usa igual.
 
@@ -409,7 +462,7 @@ Detalles:
 - Mientras entrena no se muestra ningún reloj, salvo el del descanso.
 - Al tocar "Terminar" ya queda guardado: el cierre solo lo muestra. [Supuesto] Por eso su botón dice "Volver al inicio" y no "Guardar y salir".
 - [Supuesto] Los minutos van desde "Empezar" hasta la última serie. Los ejercicios, en el orden en que los hizo.
-- [Supuesto] Cómo va la semana aparece solo si ese día hizo el check-in, porque sin eso el día no cuenta. Hasta que exista el QR no se ve.
+- [Supuesto] Cómo va la semana aparece solo si ese día hizo el check-in, porque sin eso el día no cuenta.
 - [Supuesto] Si abre el resumen otro día, arriba va la fecha en lugar de "Listo por hoy".
 - [Supuesto] Si hizo dos entrenamientos en el día, "Ver lo de hoy" muestra el último.
 - **El descanso** se cuenta en el disco, con lo que puso el instructor. Sigue corriendo si vuelve a la lista o pasa a otro ejercicio. Si se pasa, el disco cambia de color y dice cuánto. Tocándolo ("Ya estoy") termina antes.

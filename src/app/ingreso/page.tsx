@@ -1,8 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
+import { EnlaceTexto } from '@/ui/Boton';
 import { Escena } from '@/ui/Escena';
 import { MarcaGimnasio } from '@/ui/MarcaGimnasio';
 import { MarcaPlataforma } from '@/ui/MarcaPlataforma';
-import { enLaPlataforma, gimnasioActual, personaActual } from '../pedido';
+import { enLaPlataforma, esLaEntrada, gimnasioActual, personaActual } from '../pedido';
 import { Ingreso } from './Ingreso';
 
 export default async function PaginaIngreso() {
@@ -15,6 +16,7 @@ export default async function PaginaIngreso() {
     <Escena>
       {gimnasio ? <MarcaGimnasio nombre={gimnasio.nombre} /> : <MarcaPlataforma />}
       <Ingreso plataforma={plataforma} />
+      {(await esLaEntrada()) && <EnlaceTexto href="/entrada">Volver a la entrada</EnlaceTexto>}
     </Escena>
   );
 }

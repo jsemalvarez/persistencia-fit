@@ -6,8 +6,10 @@ import { rutinaDelSocio } from '@/servidor/rutina';
 import { semanaDelSocio } from '@/servidor/semana';
 import { MarcaGimnasio } from '@/ui/MarcaGimnasio';
 import { Aviso } from './Aviso';
+import { BotonQr } from './BotonQr';
 import { HoyTeToca } from './HoyTeToca';
 import estilos from './page.module.css';
+import { PonerAlDia } from './PonerAlDia';
 import { TuCuota } from './TuCuota';
 import { TuSemana } from './TuSemana';
 
@@ -22,10 +24,14 @@ export default async function Inicio() {
 
   return (
     <main className={estilos.inicio}>
-      <MarcaGimnasio nombre={gimnasio.nombre} chica />
+      <PonerAlDia />
+      <div className={estilos.arriba}>
+        <MarcaGimnasio nombre={gimnasio.nombre} chica />
+        <BotonQr yaEntro={semana.entro !== null} />
+      </div>
       <h1 className={estilos.saludo}>Hola, {socio.nombre}</h1>
-      <p className={estilos.fecha}>{fechaLarga(new Date(), gimnasio.zonaHoraria)}</p>
-      <HoyTeToca rutina={rutina} />
+      <p className={estilos.fecha}>{semana.entro ? `Entraste a las ${semana.entro}` : fechaLarga(new Date(), gimnasio.zonaHoraria)}</p>
+      <HoyTeToca rutina={rutina} yaEntro={semana.entro !== null} />
       <div className={estilos.resumen}>
         <TuSemana semana={semana} />
         <TuCuota cuota={cuota} />

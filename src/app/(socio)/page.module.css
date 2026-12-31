@@ -6,6 +6,13 @@
   overflow: clip;
 }
 
+.arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
 .saludo {
   margin-top: 6px;
   font-size: 34px;

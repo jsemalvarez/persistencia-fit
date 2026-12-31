@@ -35,6 +35,10 @@ export const comoStaff = <T>(gimnasioId: string, staffId: string, tarea: Tarea<T
 export const comoSocio = <T>(gimnasioId: string, socioId: string, tarea: Tarea<T>) =>
   indicando({ 'app.gimnasio_id': gimnasioId, 'app.socio_id': socioId }, tarea);
 
+/** Lo mismo, como un equipo del gimnasio que no es de nadie: la entrada. */
+export const comoDispositivo = <T>(gimnasioId: string, dispositivoId: string, tarea: Tarea<T>) =>
+  indicando({ 'app.gimnasio_id': gimnasioId, 'app.dispositivo_id': dispositivoId }, tarea);
+
 /** Trabaja como un super admin, fuera de los gimnasios. */
 export const comoSuperAdmin = <T>(superAdminId: string, tarea: Tarea<T>) => indicando({ 'app.super_admin_id': superAdminId }, tarea);
 

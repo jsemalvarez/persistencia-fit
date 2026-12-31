@@ -15,6 +15,9 @@ const AVISOS: Record<string, DatosAviso> = {
 /** La lista cambió, o se cerró su sesión y hay que mandarlo al ingreso. */
 const PONER_AL_DIA = ['ejercicio', 'no_existe', 'sesion'];
 
+/** No es una falla: lo pregunta la pantalla. */
+const SIN_ENTRADA = 'sin_entrada';
+
 /** Los pedidos de un entrenamiento. Mientras espera no se puede tocar de nuevo, y si algo sale mal lo explica. */
 export function usePedido() {
   const router = useRouter();
@@ -37,5 +40,12 @@ export function usePedido() {
   /** Cierra el entrenamiento y muestra lo que hizo. Si no hizo nada, se queda donde está. */
   const terminar = () => pedir<{ id: string | null }>('/terminar', {}, ({ id }) => id && router.push(`/rutina/resumen/${id}`));
 
-  return { esperando, pedir, terminar, aviso: motivo ? (AVISOS[motivo] ?? AVISOS.falla) : null };
+  return {
+    esperando,
+    pedir,
+    terminar,
+    aviso: motivo && motivo !== SIN_ENTRADA ? (AVISOS[motivo] ?? AVISOS.falla) : null,
+    sinEntrada: motivo === SIN_ENTRADA,
+    olvidar: () => setMotivo(''),
+  };
 }

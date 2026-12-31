@@ -5,7 +5,7 @@ import { TOPES } from '@/comun/rutina';
 import type { Ficha } from '@/comun/sala';
 import { Contador } from '@/ui/Contador';
 import { GuardarCambio } from './GuardarCambio';
-import { HojaConCruz } from './HojaConCruz';
+import { HojaConCruz } from '../HojaConCruz';
 
 type Props = { nombre: string; ficha: Ficha; alGuardar: (siempre: boolean) => void; alCerrar: () => void };
 

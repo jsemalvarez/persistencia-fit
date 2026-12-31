@@ -15,7 +15,7 @@ const NO_CUMPLE = '23514';
 const NO_CORRESPONDE = '23503';
 const ENCIMADAS = '23P01';
 const PARTES = ['rutinas', 'rutina_dias', 'rutina_ejercicios', 'rutina_series'];
-const TABLAS = [...PARTES, 'sesiones', 'series', 'planes', 'suscripciones', 'suscripcion_pausas', 'ingresos', 'avisos'];
+const TABLAS = [...PARTES, 'sesiones', 'series', 'planes', 'suscripciones', 'suscripcion_pausas', 'dispositivos', 'ingresos', 'avisos'];
 
 let db;
 let a; // cada uno: { gimnasio, socio, rutina, dia, ejercicio, planificado, sesion, plan, suscripcion }
@@ -56,9 +56,11 @@ async function armar(slug) {
   const plan = await agregar('planes', { gimnasio_id: gimnasio, nombre: 'Mensual', precio: 100, vencimiento: 'mes_desde_alta' });
   const suscripcion = await agregar('suscripciones', suscribir({ gimnasio, socio, plan }));
   await agregar('suscripcion_pausas', { gimnasio_id: gimnasio, suscripcion_id: suscripcion, desde: '2026-01-10', hasta: '2026-01-12' });
-  await agregar('ingresos', { gimnasio_id: gimnasio, socio_id: socio });
+  const admin = await agregar('staff', { gimnasio_id: gimnasio, rol: 'admin', nombre: 'Carla', apellido: 'Prueba', email: 'carla@example.com' });
+  const entrada = await agregar('dispositivos', { gimnasio_id: gimnasio, tipo: 'entrada', clave: `clave de ${slug}`, autorizado_por: admin });
+  await agregar('ingresos', { gimnasio_id: gimnasio, socio_id: socio, dispositivo_id: entrada });
   await agregar('avisos', { gimnasio_id: gimnasio, texto: 'Un aviso', desde: '2026-01-01' });
-  return { gimnasio, socio, ejercicio, rutina, dia, planificado, sesion, plan, suscripcion };
+  return { gimnasio, socio, ejercicio, rutina, dia, planificado, sesion, plan, suscripcion, entrada };
 }
 
 const planificar = ({ gimnasio, dia, ejercicio }, cambios) => ({
@@ -145,6 +147,7 @@ for (const [que, tabla, datos] of [
   ['una sesión no puede ser de un día de otro gimnasio', 'sesiones', () => terminada({ socio_id: a.socio, rutina_dia_id: b.dia })],
   ['una serie hecha no puede ser de una sesión de otro gimnasio', 'series', () => hacer({ ...a, sesion: b.sesion })],
   ['un ingreso no puede ser de un socio de otro gimnasio', 'ingresos', () => ({ gimnasio_id: a.gimnasio, socio_id: b.socio })],
+  ['un ingreso no lo puede leer la entrada de otro gimnasio', 'ingresos', () => ({ gimnasio_id: a.gimnasio, socio_id: a.socio, dispositivo_id: b.entrada })],
   ['una cuota no puede ser de un socio de otro gimnasio', 'suscripciones', () => suscribir({ ...a, socio: b.socio })],
   ['una cuota no puede ser de un plan de otro gimnasio', 'suscripciones', () => suscribir({ ...a, plan: b.plan })],
   ['una pausa no puede ser de una cuota de otro gimnasio', 'suscripcion_pausas', () => pausar({ ...a, suscripcion: b.suscripcion }, '2026-01-20')],

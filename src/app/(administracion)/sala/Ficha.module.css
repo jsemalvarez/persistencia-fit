@@ -1,15 +1,11 @@
 .ficha {
   --estado: var(--texto-apagado);
-  --alerta: 0px;
+  --arriba: calc(var(--recuadros, 0) * 86px); /* lo que ocupan los recuadros, para achicar el disco si hace falta */
 
   display: flex;
   flex-direction: column;
 }
 
-/* Lo que ocupa el recuadro de arriba, para achicar el disco si hace falta. */
-.ficha[data-alerta] {
-  --alerta: 86px;
-}
 
 .ficha[data-estado='serie'] {
   --estado: #fff;
@@ -49,7 +45,7 @@
 /* En un celular bajo se achica, así las series de hoy se ven sin deslizar. */
 .disco {
   align-self: center;
-  width: clamp(150px, 100dvh - 560px - var(--alerta), 230px);
+  width: clamp(150px, 100dvh - 560px - var(--arriba), 230px);
   margin: 18px 0 14px;
 }
 
@@ -219,6 +215,6 @@
 
   /* Acá no está el menú de abajo, y queda más alto. */
   .disco {
-    width: clamp(150px, 100dvh - 470px - var(--alerta), 260px);
+    width: clamp(150px, 100dvh - 470px - var(--arriba), 260px);
   }
 }

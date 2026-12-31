@@ -11,6 +11,7 @@ const { POST: entrar } = await import('@/app/api/ingreso/entrar/route');
 const { GET: sesion } = await import('@/app/api/ingreso/sesion/route');
 const { POST: crear } = await import('@/app/api/socios/route');
 const { PUT: editar } = await import('@/app/api/socios/[id]/route');
+const { PUT: cargarIngreso, DELETE: quitarIngreso } = await import('@/app/api/socios/[id]/ingresos/[dia]/route');
 const { POST: cargarRutina, PUT: corregirRutina } = await import('@/app/api/socios/[id]/rutina/route');
 const { POST: sumarEjercicio } = await import('@/app/api/ejercicios/route');
 const { PUT: corregirEjercicio } = await import('@/app/api/ejercicios/[id]/route');
@@ -20,6 +21,10 @@ const { GET: novedades } = await import('@/app/api/entrenamiento/[ejercicio]/rou
 const { POST: descansar } = await import('@/app/api/entrenamiento/descanso/route');
 const { POST: pasar } = await import('@/app/api/entrenamiento/pasar/route');
 const { POST: terminar } = await import('@/app/api/entrenamiento/terminar/route');
+const { GET: pase } = await import('@/app/api/pase/route');
+const { POST: autorizarEntrada } = await import('@/app/api/dispositivos/route');
+const { DELETE: quitarEntrada } = await import('@/app/api/dispositivos/[id]/route');
+const { POST: leerEnLaEntrada } = await import('@/app/api/entrada/route');
 const { GET: sala } = await import('@/app/api/sala/route');
 const { POST: hablamos } = await import('@/app/api/sala/hablamos/route');
 const { PUT: corregirSerie } = await import('@/app/api/sala/series/[id]/route');
@@ -31,6 +36,7 @@ const { resumir } = await import('@/servidor/autenticacion');
 const { cargarRutina: cargarRutinaDe, rutinaCargada } = await import('@/servidor/armar-rutina');
 const { catalogoDeEjercicios } = await import('@/servidor/ejercicios');
 const { delEquipo, equipoDelGimnasio, editarDelEquipo } = await import('@/servidor/equipo');
+const { leerPase, paseDelSocio } = await import('@/servidor/pase');
 const { crearSocio, editarSocio, socioDelGimnasio, sociosDelGimnasio } = await import('@/servidor/socios');
 
 const dominio = `${gimnasio.nombre}.example.com`;
@@ -38,9 +44,11 @@ const consola = mock.method(console, 'log', () => {});
 let carla; // un correo nuevo en cada prueba, porque hay que esperar un minuto entre un código y el siguiente
 let numero = 0;
 
-beforeEach(() => {
+beforeEach(async () => {
   numero += 1;
   carla = `carla${numero}@${dominio}`;
+  // Si quedara uno leyendo pases, al empezar a entrenar se le avisaría al socio que no entró.
+  await db.query('update dispositivos set quitado_en = now() where gimnasio_id = $1 and quitado_en is null', [gimnasio.id]);
 });
 alTerminar.push(async () => {
   const correos = Array.from({ length: numero }, (_, i) => [`carla${i + 1}@${dominio}`, `nora${i + 1}@${dominio}`]).flat();
@@ -55,13 +63,14 @@ const agregarStaff = (rol = 'admin', donde = gimnasio) =>
 const agregarSocio = (datos = {}, donde = gimnasio) =>
   agregar('socios', { gimnasio_id: donde.id, nombre: 'Carla', apellido: 'Socia', email: carla, color: 'verde', fecha_alta: '2026-01-01', ...datos });
 
-async function llamar(ruta, { datos, cookie, lugar = gimnasio.nombre, id, busca = '' } = {}) {
+async function llamar(ruta, { datos, cookie, lugar = gimnasio.nombre, id, cuando, busca = '' } = {}) {
   const host = `${lugar}.localhost:3100`;
   const headers = new Headers({ host, 'x-forwarded-for': dominio });
   if (cookie) headers.set('cookie', cookie);
   const pedido = new Request(`http://${host}/${busca}`, datos ? { method: 'POST', headers, body: JSON.stringify(datos) } : { headers });
-  const respuesta = await ruta(pedido, { params: Promise.resolve({ id, ejercicio: id }) });
-  return { estado: respuesta.status, datos: await respuesta.json(), cookie: respuesta.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ') };
+  const respuesta = await ruta(pedido, { params: Promise.resolve({ id, ejercicio: id, dia: cuando }) });
+  const cookies = respuesta.headers.getSetCookie();
+  return { estado: respuesta.status, datos: await respuesta.json(), cookies, cookie: cookies.map((c) => c.split(';')[0]).join('; ') };
 }
 
 async function ingresar(lugar) {
@@ -446,6 +455,35 @@ test('el socio entrena desde la API, que dice qué salió mal', async () => {
   assert.deepEqual(await probar(terminar, {}), [200, undefined]);
 });
 
+test('si se olvidó de mostrar su pase, la app le avisa al empezar y el equipo le carga la entrada', async () => {
+  const { id, dia: empuje } = await paraEntrenar();
+  const comoSocio = await ingresar();
+  carla = `nora${numero}@${dominio}`; // ahora entra quien le cargó la rutina
+  const cookie = await ingresar();
+  const probar = async (ruta, { datos = {}, quien = cookie, cual = id, cuando = 'hoy', lugar } = {}) => {
+    const respuesta = await llamar(ruta, { datos, cookie: quien, id: cual, cuando, lugar });
+    return [respuesta.estado, respuesta.datos.error];
+  };
+
+  const admin = await agregar('staff', { gimnasio_id: gimnasio.id, rol: 'admin', nombre: 'Carla', apellido: 'Prueba', email: `otra${numero}@${dominio}` });
+  await agregar('dispositivos', { gimnasio_id: gimnasio.id, tipo: 'entrada', clave: `clave ${id}`, autorizado_por: admin });
+  for (const igual of [undefined, false, 'true']) assert.deepEqual(await probar(empezar, { datos: { dia: empuje, igual }, quien: comoSocio }), [409, 'sin_entrada']);
+
+  for (const ruta of [cargarIngreso, quitarIngreso]) {
+    assert.deepEqual(await probar(ruta, { quien: '' }), [401, 'sesion']);
+    assert.deepEqual(await probar(ruta, { quien: comoSocio }), [403, 'permiso']);
+    assert.deepEqual(await probar(ruta, { lugar: otro.nombre }), [401, 'sesion']);
+    assert.deepEqual(await probar(ruta, { cuando: 'ayer' }), [400, 'fecha']);
+    assert.deepEqual(await probar(ruta, { cual: 'nada' }), [404, 'no_existe']);
+  }
+  assert.deepEqual(await probar(cargarIngreso, { cuando: dia(-7) }), [400, 'fecha']);
+  assert.deepEqual(await probar(quitarIngreso), [404, 'no_existe']); // todavía no hay ninguna
+  assert.deepEqual(await probar(cargarIngreso, { cuando: dia(-6) }), [200, undefined]);
+  assert.deepEqual(await probar(cargarIngreso), [200, undefined]);
+  assert.deepEqual(await probar(quitarIngreso), [200, undefined]);
+  assert.deepEqual(await probar(empezar, { datos: { dia: empuje, igual: true }, quien: comoSocio }), [201, undefined]);
+});
+
 test('sin entrar no se entrena, y el equipo del gimnasio tampoco', async () => {
   const { id, dia, ejercicio } = await paraEntrenar();
   await agregarStaff('instructor'); // mismo correo: entra como instructor
@@ -460,6 +498,47 @@ test('sin entrar no se entrena, y el equipo del gimnasio tampoco', async () => {
 });
 
 const alertaDe = async (id, cookie) => (await llamar(sala, { cookie })).datos.gente.find((persona) => persona.id === id).alerta;
+
+test('el pase es del socio que entró, y el equipo no tiene', async () => {
+  const id = await agregarSocio();
+  const suyo = await llamar(pase, { cookie: await ingresar() });
+  assert.equal(suyo.estado, 200);
+  assert.equal(leerPase(gimnasio, suyo.datos.codigo), id);
+
+  assert.deepEqual(await llamar(pase).then(({ estado, datos }) => [estado, datos]), [401, { error: 'sesion' }]);
+  assert.equal((await llamar(pase, { lugar: 'admin' })).estado, 404); // la plataforma no es un gimnasio
+  carla = `nora${numero}@${dominio}`;
+  await agregarStaff();
+  assert.equal((await llamar(pase, { cookie: await ingresar() })).estado, 403);
+});
+
+test('el admin deja un equipo en la entrada: ahí se cierra su sesión, y solo puede leer pases', async () => {
+  const id = await agregarSocio({ email: null });
+  await agregarStaff();
+  const cookie = await ingresar();
+  const { estado, cookies } = await llamar(autorizarEntrada, { datos: {}, cookie });
+  assert.equal(estado, 201);
+  assert.equal((await llamar(sesion, { cookie })).estado, 401); // también si alguien guardó la cookie de antes
+  const equipo = cookies.find((una) => una.startsWith('entrada='));
+  assert.ok(cookies.some((una) => /^ingreso\.session_token=;/.test(una)));
+
+  const leido = await llamar(leerEnLaEntrada, { datos: { codigo: paseDelSocio(gimnasio, id).codigo }, cookie: equipo.split(';')[0] });
+  assert.deepEqual([leido.estado, leido.datos.nombre], [200, 'Carla']);
+  assert.equal((await llamar(crear, { datos: socioNuevo(), cookie: equipo.split(';')[0] })).estado, 401);
+});
+
+test('un instructor o un socio no dejan un equipo en la entrada, ni quitan uno', async () => {
+  await agregarStaff('instructor');
+  const comoInstructor = await ingresar();
+  carla = `nora${numero}@${dominio}`;
+  await agregarSocio();
+  for (const cookie of [comoInstructor, await ingresar()]) {
+    for (const ruta of [autorizarEntrada, quitarEntrada]) {
+      const { estado, datos } = await llamar(ruta, { datos: {}, cookie, id: gimnasio.id });
+      assert.deepEqual([estado, datos], [403, { error: 'permiso' }]);
+    }
+  }
+});
 
 test('la sala la ve todo el equipo, y nadie más', async () => {
   const { id, dia, ejercicio } = await paraEntrenar();

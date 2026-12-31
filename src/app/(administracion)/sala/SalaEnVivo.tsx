@@ -43,7 +43,7 @@ export function SalaEnVivo({ inicial, children }: { inicial: Sala; children: Rea
     antes.current = socio;
   }, [socio]);
 
-  function alHablar() {
+  function alResolver() {
     titulo.current?.focus(); // el botón que tocó desaparece
     actualizar();
   }
@@ -70,7 +70,7 @@ export function SalaEnVivo({ inicial, children }: { inicial: Sala; children: Rea
             datos={ficha}
             ahora={ahora}
             encabezado={{ titulo, volver }}
-            alHablar={alHablar}
+            alResolver={alResolver}
             alCorregir={(corregida) => actualizar((sala) => conLaSerie(sala, corregida))}
             alCambiar={() => actualizar()}
           />

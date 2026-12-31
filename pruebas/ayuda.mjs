@@ -44,7 +44,7 @@ export const alTerminar = [];
 after(async () => {
   for (const borrar of alTerminar) await borrar();
   const ids = [gimnasio.id, otro.id];
-  for (const tabla of ['avisos', 'ingresos', 'sesiones', 'rutinas', 'ejercicios', 'suscripciones', 'planes', 'socios', 'staff']) {
+  for (const tabla of ['avisos', 'ingresos', 'sesiones', 'rutinas', 'ejercicios', 'suscripciones', 'planes', 'socios', 'dispositivos', 'staff']) {
     await db.query(`delete from ${tabla} where gimnasio_id = any($1)`, [ids]);
   }
   await db.query('delete from gimnasios where id = any($1)', [ids]);

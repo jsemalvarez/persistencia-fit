@@ -7,7 +7,7 @@ import { BotonBorde } from '@/ui/Boton';
 import { tramos } from '@/ui/disco';
 import { Oculto } from '@/ui/Oculto';
 import { Volver } from '@/ui/Volver';
-import { Alerta } from './Alerta';
+import { Alerta, SinEntrada } from './Alerta';
 import estilos from './Ficha.module.css';
 
 /** Qué se puede hacer desde acá: corregir una serie que ya hizo, o cambiarle el ejercicio o la carga. */
@@ -19,13 +19,13 @@ type Props = {
   ahora: number;
   encabezado: { titulo: Ref<HTMLHeadingElement>; volver: () => void };
   guardado: string; // qué pasó con lo último que le cambió
-  alHablar: () => void; // avisó que ya habló con esta persona
+  alResolver: () => void; // avisó que ya habló con esta persona, o le cargó la entrada
   alElegir: (accion: Accion, datos: DatosDeLaFicha) => void;
 };
 
 /** Alguien de la sala, de cerca: el ejercicio en el que está, las series de hoy y las de la última vez. */
-export function Ficha({ persona, datos, ahora, encabezado, guardado, alHablar, alElegir }: Props) {
-  const { dia, ejercicio, series, hechas, inicio, alerta } = persona;
+export function Ficha({ persona, datos, ahora, encabezado, guardado, alResolver, alElegir }: Props) {
+  const { dia, ejercicio, series, hechas, inicio, alerta, sinEntrada } = persona;
   const { estado, palabra, tiempo } = enQueEsta(persona, ahora);
   const porSerie = tramos(series);
   const minutos = minutosDesde(inicio, ahora);
@@ -34,11 +34,12 @@ export function Ficha({ persona, datos, ahora, encabezado, guardado, alHablar, a
   const leFaltan = hechas < series;
 
   return (
-    <article className={estilos.ficha} data-estado={estado} data-alerta={alerta !== null || undefined}>
+    <article className={estilos.ficha} data-estado={estado} style={{ '--recuadros': Number(alerta !== null) + Number(sinEntrada) } as CSSProperties}>
       <Encabezado {...encabezado} persona={persona}>
         {dia}, {minutos === 0 ? 'recién empezó' : `empezó hace ${contar(minutos, 'minuto')}`}
       </Encabezado>
-      {alerta && <Alerta socio={persona.id} alerta={alerta} alHablar={alHablar} />}
+      {alerta && <Alerta socio={persona.id} alerta={alerta} alHablar={alResolver} />}
+      {sinEntrada && <SinEntrada socio={persona.id} alCargar={alResolver} />}
       <Aro className={estilos.disco} apagado={porSerie.join('')} encendido={porSerie.slice(0, hechas).join('')}>
         {estado === 'serie' ? (
           <p>

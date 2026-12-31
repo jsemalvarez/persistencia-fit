@@ -5,7 +5,7 @@ import type { Ficha, Reemplazos } from '@/comun/sala';
 import { Aviso, type DatosAviso } from '@/ui/Aviso';
 import estilos from './CambiarEjercicio.module.css';
 import { GuardarCambio } from './GuardarCambio';
-import { HojaConCruz } from './HojaConCruz';
+import { HojaConCruz } from '../HojaConCruz';
 
 const AVISOS: Record<string, DatosAviso> = {
   ...AVISOS_DE_SIEMPRE,

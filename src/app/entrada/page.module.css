@@ -1,0 +1,106 @@
+/* Se mira de parado y desde un metro: todo es grande, y entra sin deslizar en una tablet o en una compu. */
+.entrada {
+  --alto-piso: clamp(40px, 14svh, 200px);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: calc(20px + env(safe-area-inset-top)) max(var(--margen), 4vw) var(--alto-piso);
+  overflow: clip;
+}
+
+.piso {
+  position: absolute;
+  top: calc(100% - var(--alto-piso));
+  left: 0;
+  right: 0;
+  height: 244px;
+}
+
+.lector {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4svh;
+  padding-block: 1svh 2svh;
+}
+
+/* La luz de atrás: toma el color de quien entra, y crece cuando saluda. */
+.lector::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -20svh -50vw;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--luz) 26%, transparent), transparent);
+  transition: opacity 0.25s;
+  opacity: 0.6;
+}
+
+.lector[data-como]::before {
+  opacity: 1;
+}
+
+.lector[data-como='mal'] {
+  --luz: var(--contraste);
+}
+
+.visor {
+  position: relative;
+  width: min(100%, 46svh, 520px);
+  aspect-ratio: 1;
+  background: var(--panel);
+  color: var(--luz);
+}
+
+/* Como un espejo: si no, uno mueve el celular para el lado contrario. */
+.visor video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  transition: opacity 0.2s;
+}
+
+.visor video[data-apagado] {
+  opacity: 0;
+}
+
+.lector[data-como] video {
+  opacity: 0.16;
+}
+
+.visor svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--luz) 60%, transparent));
+}
+
+/* El lugar queda aunque el texto cambie, así lo demás no se mueve. */
+.mensaje {
+  min-height: calc(1.1 * var(--letra) + 46px);
+  --letra: clamp(32px, 8.5vmin, 68px);
+
+  text-align: center;
+}
+
+.mensaje h1 {
+  font-size: var(--letra);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.mensaje p {
+  margin-top: 10px;
+  color: var(--texto-suave);
+  font-size: clamp(18px, 3.4vmin, 26px);
+}
+
+.lector > button {
+  width: auto;
+  min-width: 220px;
+}

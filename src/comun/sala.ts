@@ -17,6 +17,7 @@ export type EnLaSala = {
   descanso: number | null; // cuántos segundos dura el que está corriendo
   desde: number; // desde cuándo puede estar en la serie: cuando empezó, marcó la última o avisó que ya estaba
   alerta: Alerta | null;
+  sinEntrada: boolean; // hoy no mostró su pase, y en este gimnasio hay dónde
 };
 
 /** Por qué conviene acercarse a alguien: es su primer día, o vuelve después de una semana o más. */

@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
+import { entradaDelPedido } from '@/servidor/entrada';
 import { esDeLaPlataforma, gimnasioDelPedido } from '@/servidor/gimnasio';
 import { personaDeLaSesion } from '@/servidor/ingreso';
 import { PUERTA_DE_LA_PLATAFORMA, puertaDelGimnasio } from '@/servidor/puertas';
@@ -48,6 +49,12 @@ export async function exigirAdmin() {
   const { gimnasio, persona, esAdmin } = await exigirEquipo();
   if (!esAdmin) notFound();
   return { gimnasio, admin: persona };
+}
+
+/** Si este equipo es el que lee los pases en la puerta del gimnasio. */
+export async function esLaEntrada() {
+  const gimnasio = await gimnasioActual();
+  return gimnasio !== null && (await entradaDelPedido(gimnasio, await headers())) !== null;
 }
 
 /** Para las pantallas de la plataforma. En la dirección de un gimnasio no existen. */

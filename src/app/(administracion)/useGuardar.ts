@@ -3,7 +3,7 @@ import { AVISOS_DE_SIEMPRE, mandar } from '@/app/mandar';
 import type { DatosAviso } from '@/ui/Aviso';
 
 /** Guarda lo de una hoja y la cierra. Si algo sale mal queda abierta, con lo que se escribió, y lo explica. */
-export function useGuardar(ruta: string, avisos: Record<string, DatosAviso>) {
+export function useGuardar(ruta: string, avisos: Record<string, DatosAviso>, metodo: 'PUT' | 'DELETE' = 'PUT') {
   const [esperando, setEsperando] = useState(false);
   const [motivo, setMotivo] = useState('');
 
@@ -13,7 +13,7 @@ export function useGuardar(ruta: string, avisos: Record<string, DatosAviso>) {
     if (datos) {
       setEsperando(true);
       setMotivo('');
-      const respuesta = await mandar(ruta, datos, 'PUT');
+      const respuesta = await mandar(ruta, datos, metodo);
       setEsperando(false);
       if ('motivo' in respuesta) return setMotivo(respuesta.motivo);
       alSalirBien();
@@ -22,5 +22,5 @@ export function useGuardar(ruta: string, avisos: Record<string, DatosAviso>) {
   }
 
   const todos: Record<string, DatosAviso> = { ...AVISOS_DE_SIEMPRE, ...avisos };
-  return { esperando, guardar, aviso: motivo ? (todos[motivo] ?? AVISOS_DE_SIEMPRE.falla) : null };
+  return { esperando, guardar, motivo, aviso: motivo ? (todos[motivo] ?? AVISOS_DE_SIEMPRE.falla) : null };
 }
